@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.publicar.outputs.page_url }}
+      url: ${{ steps.publicar.outputs.page_url || steps.publicar_de_novo.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -45,6 +45,14 @@ jobs:
         with:
           path: site
       - id: publicar
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # Às vezes o GitHub ainda não enxerga o pacote que acabou de receber.
+      - name: Esperar para tentar de novo
+        if: steps.publicar.outcome == 'failure'
+        run: sleep 30
+      - id: publicar_de_novo
+        if: steps.publicar.outcome == 'failure'
         uses: actions/deploy-pages@v5
       # O GitHub desliga agendamentos em repositórios parados há 60 dias.
       - name: Manter o agendamento ativo
