@@ -38,10 +38,10 @@ test('tenta de novo quando falta o autor e não confunde falha com post apagado'
   const pagina = (autor) => `<div data-post="g/5"><${autor ? `a class="tgme_widget_message_author_name" href="https://t.me/${autor}"` : 'span class="tgme_widget_message_author_name"'}></a>
     <div class="tgme_widget_message_text js-message_text" dir="auto">Oi</div><a class="tgme_widget_message_date" href="x"><time datetime="2026-12-01T12:00:00+00:00"></time></a></div>`;
   const respostas = [pagina(''), pagina('meu_bot')];
-  assert.equal((await lerMensagem('g', 5, async () => respostas.shift(), 0)).autor, 'meu_bot');
-  assert.equal((await lerMensagem('g', 5, async () => pagina(''), 0)).autor, '');
-  assert.equal(await lerMensagem('g', 5, async () => '<div class="err_message"><div class="tgme_widget_message_error">Post not found</div>', 0), null);
-  await assert.rejects(lerMensagem('g', 5, async () => '<html>manutenção</html>', 0));
+  assert.equal((await lerMensagem('g', 5, { baixar: async () => respostas.shift(), pausa: 0 })).autor, 'meu_bot');
+  assert.equal((await lerMensagem('g', 5, { baixar: async () => pagina(''), pausa: 0 })).autor, '');
+  assert.equal(await lerMensagem('g', 5, { baixar: async () => '<div class="err_message"><div class="tgme_widget_message_error">Post not found</div>', pausa: 0 }), null);
+  await assert.rejects(lerMensagem('g', 5, { baixar: async () => '<html>manutenção</html>', pausa: 0 }));
 });
 
 test('o dia vira à meia-noite de Brasília', () => {

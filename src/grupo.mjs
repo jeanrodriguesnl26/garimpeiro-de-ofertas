@@ -9,17 +9,17 @@ const faixa = (de, ate) => Array.from({ length: Math.max(0, ate - de + 1) }, (_,
 const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 
 /** Mensagem lida, ou null se ela não existe (apagada ou ainda não postada). */
-export async function lerMensagem(grupo, id, baixar = baixarPagina, pausa = 400) {
+export async function lerMensagem(grupo, id, { autorConhecido = false, baixar = baixarPagina, pausa = 300 } = {}) {
   let msg;
-  // O Telegram às vezes omite o autor da mensagem; tentar de novo costuma resolver.
-  for (let tentativa = 1; tentativa <= 3; tentativa++) {
+  // O Telegram omite o autor em boa parte das leituras; insistir costuma resolver.
+  for (let tentativa = 1; tentativa <= 10; tentativa++) {
     const html = await baixar(`https://t.me/${grupo}/${id}?embed=1&mode=tme`);
     if (/err_message[\s\S]*Post not found/i.test(html)) return null;
     const nova = lerBloco(html);
     if (!nova) throw new Error(`O Telegram não mostrou a mensagem ${id} de t.me/${grupo}. O grupo continua público?`);
     msg = { ...nova, foto: nova.foto ?? msg?.foto };
-    if (msg.autor) break;
-    await esperar(pausa * tentativa);
+    if (msg.autor || autorConhecido) break;
+    await esperar(pausa * Math.min(tentativa, 4));
   }
   return msg;
 }
@@ -34,9 +34,9 @@ export async function atualizarEstado(estado, { limite, maximo, ler, agora = Dat
     await Promise.all(Array.from({ length: 6 }, async () => {
       while (fila.length) {
         const id = fila.shift();
-        const nova = await ler(id);
-        lidas.add(id);
         const antiga = mensagens[id];
+        const nova = await ler(id, !!antiga?.autor);
+        lidas.add(id);
         if (!nova) { delete mensagens[id]; continue; }
         // Quem postou não muda: uma leitura sem autor não apaga o que já foi confirmado.
         mensagens[id] = { ...nova, autor: nova.autor || antiga?.autor || '', foto: nova.foto ?? antiga?.foto, lidoEm: agora };
@@ -98,7 +98,7 @@ export async function lerGrupo(grupo, { limite, maximo, autores, arquivo }) {
     if (salvo.grupo === grupo) estado = salvo;
   } catch { /* primeira execução */ }
 
-  await atualizarEstado(estado, { limite, maximo, ler: (id) => lerMensagem(grupo, id) });
+  await atualizarEstado(estado, { limite, maximo, ler: (id, autorConhecido) => lerMensagem(grupo, id, { autorConhecido }) });
   await mkdir(dirname(arquivo), { recursive: true });
   await writeFile(arquivo, JSON.stringify(estado));
 
