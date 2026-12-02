@@ -107,7 +107,7 @@ export async function lerGrupo(grupo, { limite, maximo, autores, arquivo }) {
   const todas = Object.values(estado.mensagens);
   const aceitas = todas.filter((m) => permitidos.has(m.autor.toLowerCase()));
   const semAutor = todas.filter((m) => !m.autor).length;
-  console.log(`Grupo: ${todas.length} mensagens, ${aceitas.length} do bot, ${semAutor} aguardando o Telegram informar o autor.`);
+  console.log(`${process.env.GITHUB_ACTIONS ? '::notice::' : ''}Grupo: última mensagem ${estado.ultimo}, ${todas.length} de hoje, ${aceitas.length} do bot, ${semAutor} aguardando o Telegram informar o autor.`);
   // De madrugada é normal não haver nada: publica a página vazia em vez de manter os preços de ontem.
   if (!aceitas.length) console.warn(`Nenhuma oferta de ${[...permitidos].join(', ')} hoje. Se o bot já postou, confira "postadoPor" no config.json.`);
   return aceitas.sort((a, b) => b.id - a.id).slice(0, maximo);
