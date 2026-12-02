@@ -69,12 +69,12 @@ ${demo ? '<p class="aviso-demo">Página de demonstração: produtos, preços e c
 <header class="topo">
   <div class="largura topo-linha">
     <a class="marca" href="#tudo"><img src="logo.png" alt="" width="48" height="48"><span>${esc(config.nome)}</span></a>
-    <a class="botao" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">${icone('send')}<span>Entrar no grupo</span></a>
+    <a class="botao" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">${icone('message-circle')}<span>Entrar no grupo</span></a>
   </div>
   <div class="largura abertura">
     <div>
       <h1>Garimpei pra você</h1>
-      <p>${n ? `${n} ${n > 1 ? 'achados' : 'achado'} dos últimos ${config.diasNoSite} dias, direto do grupo do Telegram. O último chegou <time datetime="${esc(ofertas[0].data)}">em ${dataBR(ofertas[0].data)}</time>.` : 'Os próximos achados aparecem aqui assim que saírem no Telegram.'}</p>
+      <p>${n ? `${n} ${n > 1 ? 'achados' : 'achado'} dos últimos ${config.diasNoSite} dias. O último chegou <time datetime="${esc(ofertas[0].data)}">em ${dataBR(ofertas[0].data)}</time>.` : 'Os próximos achados aparecem aqui assim que saírem.'}</p>
       <label class="busca">${icone('search')}<span class="sr">Buscar oferta</span><input id="busca" type="search" placeholder="O que você procura?" autocomplete="off"></label>
     </div>
     <img class="mascote" src="mascote.jpg" alt="O Garimpeiro, de chapéu e picareta, segurando uma etiqueta de desconto" width="640" height="472">
@@ -101,7 +101,7 @@ ${n ? `<nav class="categorias" aria-label="Categorias"><div class="largura trilh
     <p><strong>${esc(config.nome)}</strong></p>
     <p>Os links são de afiliado: posso ganhar comissão pela compra, sem custo a mais para você.</p>
     <p>Preços, cupons e estoque valem para o momento da postagem e podem mudar. Confira sempre na loja antes de pagar.</p>
-    <p class="redes"><a href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">Grupo no Telegram</a>${config.instagram ? `<a href="https://www.instagram.com/${esc(config.instagram)}/" target="_blank" rel="noopener">Instagram @${esc(config.instagram)}</a>` : ''}</p>
+    <p class="redes"><a href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">Grupo no WhatsApp</a>${config.instagram ? `<a href="https://www.instagram.com/${esc(config.instagram)}/" target="_blank" rel="noopener">Instagram @${esc(config.instagram)}</a>` : ''}</p>
   </div>
 </footer>
 <div id="recado" role="status"></div>
