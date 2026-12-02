@@ -1,0 +1,97 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { extrairMensagens } from '../src/telegram.mjs';
+import { extrairCupons, extrairPrecos, extrairTitulo, lerNumero, lojaDoLink, montarOfertas, paraOferta } from '../src/ofertas.mjs';
+import { classificar } from '../src/categorias.mjs';
+
+const msg = (texto, links = ['https://s.shopee.com.br/abc']) => ({ id: 1, data: '2026-12-01T12:00:00+00:00', texto, links });
+
+test('lê a página do Telegram', () => {
+  const [m] = extrairMensagens(`<div class="tgme_widget_message_wrap"><div data-post="canal/42">
+    <a class="tgme_widget_message_photo_wrap x" href="h" style="width:8px;background-image:url('https://cdn/x.jpg')"></a>
+    <div class="tgme_widget_message_text js-message_text" dir="auto"><b>Fone</b><br/><s>R&#036; 99,90</s> R&#036; 49,90<br/><code>FONE10</code> <a href="https://s.shopee.com.br/a?x=1&amp;y=2">link</a></div>
+    <a class="tgme_widget_message_date" href="x"><time datetime="2026-12-01T12:00:00+00:00"></time></a></div></div>`);
+  assert.equal(m.id, 42);
+  assert.equal(m.foto, 'https://cdn/x.jpg');
+  assert.deepEqual(m.links, ['https://s.shopee.com.br/a?x=1&y=2']);
+  const o = paraOferta(m);
+  assert.deepEqual([o.titulo, o.preco, o.precoAntigo, o.desconto, o.cupons], ['Fone', 49.9, 99.9, 50, ['FONE10']]);
+});
+
+test('números', () => {
+  assert.deepEqual(['1.299,90', '1.299', '49.90', '57', '49.'].map(lerNumero), [1299.9, 1299, 49.9, 57, 49]);
+});
+
+test('preços', () => {
+  const p = (t) => { const r = extrairPrecos(t); return [r.preco, r.precoAntigo]; };
+  assert.deepEqual(p('❌ De: R$ 399,99\n✅ Por: R$ 254,99 (-37% OFF)'), [254.99, 399.99]);
+  assert.deepEqual(p('De R$ 99 por R$ 49,90 em até 3x de R$ 16,63'), [49.9, 99]);
+  assert.deepEqual(p('10x de R$ 12,90\nR$ 129'), [129, null]);
+  assert.deepEqual(p('R$ 20 OFF acima de R$ 199'), [null, null]);
+  assert.deepEqual(p('A PARTIR DE R$ 57'), [57, null]);
+  assert.equal(extrairPrecos('a partir de R$ 57').aPartirDe, true);
+  assert.deepEqual(p('De: R$ 40\nPor: R$ 50'), [50, null]);
+});
+
+test('cupons', () => {
+  assert.deepEqual(extrairCupons('🎯 CUPOM ESTILO15'), ['ESTILO15']);
+  assert.deepEqual(extrairCupons('Use o cupom: CASA20'), ['CASA20']);
+  assert.deepEqual(extrairCupons('Cupom: `CASAELUZ` e `AE10`'), ['CASAELUZ', 'AE10']);
+  assert.deepEqual(extrairCupons('CUPOM NA PÁGINA\nCupom de R$ 20\nCUPOM ABAIXO'), []);
+});
+
+test('título ignora chamadas e preço', () => {
+  assert.equal(extrairTitulo('Oferta relâmpago ⚡️\n\nDê uma olhada em Tênis Bold Mizuno.\nPor: R$ 10'), 'Tênis Bold Mizuno');
+  assert.equal(extrairTitulo('🔥 CORRE!!\n✅ R$ 20\nGarrafa Térmica 1L - por R$ 20'), 'Garrafa Térmica 1L');
+  assert.equal(extrairTitulo('https://meli.la/x'), null);
+});
+
+test('formato do bot do grupo', () => {
+  const o = paraOferta(msg('🔥 BLACK FRIDAY DO GARIMPEIRO 🔥\n\n‼️ RAÇÃO GOLDEN SPECIAL GATO CASTRADO 10KG\n\nCom desconto 🐱\n\n de De R$ 150,56\n💥 Por R$ 134,00 (-11% OFF)\n\n⭐ 4.9\n\n🛒 Compre aqui 👉 https://s.shopee.com.br/abc',
+    ['https://s.shopee.com.br/abc', 'https://t.me/ogarimpeironl', 'https://www.instagram.com/ogarimpeironl/']));
+  assert.deepEqual([o.titulo, o.precoAntigo, o.preco, o.desconto, o.nota, o.categoria, o.maisLinks.length],
+    ['RAÇÃO GOLDEN SPECIAL GATO CASTRADO 10KG', 150.56, 134, 11, 4.9, 'pets', 0]);
+  assert.equal(paraOferta(msg('🔥 OFERTA DO GARIMPEIRO 🔥\n👀 Adaptador de Cápsulas\n💥 R$ 10,20')).titulo, 'Adaptador de Cápsulas');
+});
+
+test('lojas', () => {
+  assert.equal(lojaDoLink('https://s.shopee.com.br/x'), 'Shopee');
+  assert.equal(lojaDoLink('https://amzn.to/x'), 'Amazon');
+  assert.equal(lojaDoLink('https://shopee.com.br.golpe.com/x'), 'Loja');
+  assert.equal(lojaDoLink('https://t.me/x'), null);
+  assert.equal(lojaDoLink('javascript:alert(1)'), null);
+});
+
+test('categorias', () => {
+  const c = (t, texto = '') => classificar(t, texto);
+  assert.equal(c('Suporte de Celular para Carro'), 'tecnologia');
+  assert.equal(c('Kit 5 Potes Herméticos'), 'cozinha');
+  assert.equal(c('Cama para Cachorro'), 'pets');
+  assert.equal(c('Conjunto Infantil Verão'), 'infantil');
+  assert.equal(c('Monitor digital de pressão arterial de braço'), 'beleza');
+  assert.equal(c('Monitor Gamer 24'), 'tecnologia');
+  assert.equal(c('Base Sabão Líquido Faz 20L'), 'mercado');
+  assert.equal(c('O Diário de Anne Frank - Capa Especial'), 'hobbies');
+  assert.equal(c('Trem bala'), 'outros');
+  assert.equal(c('Trem bala', 'x #Cozinha'), 'cozinha');
+});
+
+test('cupons diferentes com o mesmo título não se misturam', () => {
+  const lista = montarOfertas([
+    msg('Novo cupom na Shopee!\n*R$15 off* acima de R$ 149,00\nUse o cupom: *QUERO15*'),
+    { ...msg('Novo cupom na Shopee!\nR$10 off acima de R$ 99,00\nUse o cupom: QUERO10'), id: 2 },
+  ]);
+  assert.deepEqual(lista.map((o) => [o.categoria, o.cupons, o.regras]), [
+    ['cupons', ['QUERO10'], ['R$10 off acima de R$ 99,00']],
+    ['cupons', ['QUERO15'], ['R$15 off acima de R$ 149,00']],
+  ]);
+});
+
+test('descarta sem link, esgotado e repetido; guarda links extras', () => {
+  assert.equal(paraOferta(msg('Bom dia, pessoal', [])), null);
+  assert.equal(paraOferta(msg('ESGOTADO\nFone R$ 10')), null);
+  const lista = montarOfertas([msg('Fone X\nR$ 20'), { ...msg('Fone X\nR$ 15'), id: 2 }]);
+  assert.deepEqual(lista.map((o) => o.preco), [15]);
+  const o = paraOferta(msg('Copos\nR$ 9\nAzul\nhttps://shp.ee/1\nVerde\nhttps://shp.ee/2', ['https://shp.ee/1', 'https://shp.ee/2']));
+  assert.deepEqual(o.maisLinks, [{ url: 'https://shp.ee/2', rotulo: 'Verde' }]);
+});

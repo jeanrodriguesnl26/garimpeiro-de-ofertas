@@ -1,0 +1,44 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { atualizarEstado, lerMensagem } from '../src/grupo.mjs';
+
+const agora = Date.parse('2026-12-02T12:00:00Z');
+const limite = agora - 7 * 86_400_000;
+const novo = () => ({ ultimo: 0, mensagens: {} });
+/** Grupo falso: `existe` diz quais números têm mensagem; a cada 10 números passa 1 hora. */
+const fazerLer = (existe, ultimo, autor = () => 'bot') => async (id) =>
+  existe(id) ? { id, data: new Date(agora - ((ultimo - id) / 10) * 3_600_000).toISOString(), texto: 't', links: [], autor: autor(id) } : null;
+const ids = (e) => Object.keys(e.mensagens).map(Number);
+
+test('primeira leitura acha a última mensagem em grupos de vários tamanhos', async () => {
+  for (const total of [3, 141, 1000, 5237]) {
+    const e = await atualizarEstado(novo(), { limite, maximo: 5000, agora, ler: fazerLer((id) => id >= 1 && id <= total, total) });
+    assert.equal(e.ultimo, total);
+    assert.equal(ids(e).length, Math.min(total, 7 * 24 * 10 + 1));
+  }
+});
+
+test('depois só lê as novas, mesmo pulando um trecho apagado', async () => {
+  const e = await atualizarEstado(novo(), { limite, maximo: 5000, agora, ler: fazerLer((id) => id >= 1 && id <= 100, 100) });
+  const existe = (id) => (id >= 1 && id <= 100) || (id >= 200 && id <= 260);
+  await atualizarEstado(e, { limite, maximo: 5000, agora, ler: fazerLer(existe, 260) });
+  assert.equal(e.ultimo, 260);
+  assert.equal(ids(e).length, 161);
+});
+
+test('mensagem apagada sai e autor confirmado não se perde', async () => {
+  const e = await atualizarEstado(novo(), { limite, maximo: 5000, agora, ler: fazerLer((id) => id >= 1 && id <= 30, 30) });
+  await atualizarEstado(e, { limite, maximo: 5000, agora, ler: fazerLer((id) => id >= 1 && id <= 30 && id !== 12, 30, () => '') });
+  assert.ok(!ids(e).includes(12));
+  assert.equal(e.mensagens[13].autor, 'bot');
+});
+
+test('tenta de novo quando falta o autor e não confunde falha com post apagado', async () => {
+  const pagina = (autor) => `<div data-post="g/5"><${autor ? `a class="tgme_widget_message_author_name" href="https://t.me/${autor}"` : 'span class="tgme_widget_message_author_name"'}></a>
+    <div class="tgme_widget_message_text js-message_text" dir="auto">Oi</div><a class="tgme_widget_message_date" href="x"><time datetime="2026-12-01T12:00:00+00:00"></time></a></div>`;
+  const respostas = [pagina(''), pagina('meu_bot')];
+  assert.equal((await lerMensagem('g', 5, async () => respostas.shift(), 0)).autor, 'meu_bot');
+  assert.equal((await lerMensagem('g', 5, async () => pagina(''), 0)).autor, '');
+  assert.equal(await lerMensagem('g', 5, async () => '<div class="err_message"><div class="tgme_widget_message_error">Post not found</div>', 0), null);
+  await assert.rejects(lerMensagem('g', 5, async () => '<html>manutenção</html>', 0));
+});
