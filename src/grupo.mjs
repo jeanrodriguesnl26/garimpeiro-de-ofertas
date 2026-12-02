@@ -12,7 +12,7 @@ const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export async function lerMensagem(grupo, id, { autorConhecido = false, baixar = baixarPagina, pausa = 300 } = {}) {
   let msg;
   // O Telegram omite o autor em boa parte das leituras; insistir costuma resolver.
-  for (let tentativa = 1; tentativa <= 10; tentativa++) {
+  for (let tentativa = 1; tentativa <= 4; tentativa++) {
     const html = await baixar(`https://t.me/${grupo}/${id}?embed=1&mode=tme`);
     if (/err_message[\s\S]*Post not found/i.test(html)) return null;
     const nova = lerBloco(html);
@@ -91,7 +91,16 @@ export async function atualizarEstado(estado, { limite, maximo, ler, agora = Dat
   return estado;
 }
 
-export async function lerGrupo(grupo, { limite, maximo, autores, arquivo }) {
+/**
+ * Em grupo público qualquer membro pode escrever: só entra no site o que o bot (ou o próprio grupo) postou.
+ * Enquanto o Telegram não informa o autor, vale o modelo do bot: a mensagem precisa ter todos os `textos`.
+ */
+export function doBot(msg, permitidos, textos = []) {
+  if (msg.autor) return permitidos.has(msg.autor.toLowerCase());
+  return textos.length > 0 && textos.every((t) => msg.texto.includes(t));
+}
+
+export async function lerGrupo(grupo, { limite, maximo, autores, textos, arquivo }) {
   let estado = { grupo, ultimo: 0, mensagens: {} };
   try {
     const salvo = JSON.parse(await readFile(arquivo, 'utf8'));
@@ -102,12 +111,11 @@ export async function lerGrupo(grupo, { limite, maximo, autores, arquivo }) {
   await mkdir(dirname(arquivo), { recursive: true });
   await writeFile(arquivo, JSON.stringify(estado));
 
-  // Em grupo público qualquer membro pode escrever: só entra no site o que o bot (ou o próprio grupo) postou.
   const permitidos = new Set([...autores, grupo].map((a) => a.replace(/^@/, '').toLowerCase()));
   const todas = Object.values(estado.mensagens);
-  const aceitas = todas.filter((m) => permitidos.has(m.autor.toLowerCase()));
+  const aceitas = todas.filter((m) => doBot(m, permitidos, textos));
   const semAutor = todas.filter((m) => !m.autor).length;
-  console.log(`${process.env.GITHUB_ACTIONS ? '::notice::' : ''}Grupo: última mensagem ${estado.ultimo}, ${todas.length} de hoje, ${aceitas.length} do bot, ${semAutor} aguardando o Telegram informar o autor.`);
+  console.log(`${process.env.GITHUB_ACTIONS ? '::notice::' : ''}Grupo: última mensagem ${estado.ultimo}, ${todas.length} de hoje, ${aceitas.length} do bot, ${semAutor} sem autor informado pelo Telegram.`);
   // De madrugada é normal não haver nada: publica a página vazia em vez de manter os preços de ontem.
   if (!aceitas.length) console.warn(`Nenhuma oferta de ${[...permitidos].join(', ')} hoje. Se o bot já postou, confira "postadoPor" no config.json.`);
   return aceitas.sort((a, b) => b.id - a.id).slice(0, maximo);

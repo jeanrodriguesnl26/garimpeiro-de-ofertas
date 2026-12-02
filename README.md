@@ -7,7 +7,7 @@ A cada 15 minutos (às vezes o GitHub atrasa um pouco), o GitHub Actions lê o g
 ## Colocar no ar
 
 1. **Grupo público.** O grupo precisa continuar público. Se virar privado, o site para de atualizar e mantém as últimas ofertas.
-2. **Configuração.** Em `config.json`, `"telegram"` é o endereço do grupo (também aceita canal público) e `"postadoPor"` é o usuário do bot. Em grupos, só entra no site o que o bot ou o próprio grupo (admin anônimo) postou. Mensagens de outros membros são ignoradas.
+2. **Configuração.** Em `config.json`, `"telegram"` é o endereço do grupo (também aceita canal público) e `"postadoPor"` é o usuário do bot. Em grupos, só entra no site o que o bot ou o próprio grupo (admin anônimo) postou. Mensagens de outros membros são ignoradas. Quando o Telegram demora a informar o autor, a mensagem só entra se tiver todos os trechos de `"textosDoBot"`. Se mudar o modelo de mensagem do bot, atualize esses trechos.
 3. **GitHub.** Crie um repositório **público** e envie esta pasta para a branch `main`.
 4. **Pages.** No repositório: Settings > Pages > Source: **GitHub Actions**.
 5. Em Actions > Atualizar site, clique em **Run workflow**. O endereço do site aparece no fim da execução.

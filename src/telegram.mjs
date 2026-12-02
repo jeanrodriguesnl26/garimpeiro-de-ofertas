@@ -25,7 +25,9 @@ export function lerBloco(bloco) {
   const id = +(bloco.match(/data-post="[^"]*\/(\d+)"/)?.[1] ?? 0);
   const data = bloco.match(/<a class="tgme_widget_message_date"[\s\S]*?datetime="([^"]+)"/)?.[1];
   if (!id || !data) return null;
-  const autor = bloco.match(/<a class="tgme_widget_message_author_name" href="https:\/\/t\.me\/(\w+)"/)?.[1] ?? '';
+  // Autor: usuário do Telegram; "?" se é alguém sem usuário; vazio se o Telegram não informou.
+  const nomeAutor = bloco.match(/class="tgme_widget_message_author_name"([^>]*)>([\s\S]*?)<\/(?:a|span)>/);
+  const autor = nomeAutor?.[1].match(/href="https:\/\/t\.me\/(\w+)"/)?.[1] ?? (nomeAutor?.[2].replace(/<[^>]+>/g, '').trim() ? '?' : '');
   const html = bloco.match(/<div class="tgme_widget_message_text js-message_text"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
   const botoes = [...bloco.matchAll(/<a class="[^"]*inline_button[^"]*"[^>]*href="([^"]+)"/g)].map((m) => decodificar(m[1]));
   const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => decodificar(m[1]));

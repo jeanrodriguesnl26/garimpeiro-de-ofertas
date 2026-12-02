@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { atualizarEstado, lerMensagem } from '../src/grupo.mjs';
-import { inicioDoDia } from '../src/telegram.mjs';
+import { atualizarEstado, doBot, lerMensagem } from '../src/grupo.mjs';
+import { inicioDoDia, lerBloco } from '../src/telegram.mjs';
 
 const agora = Date.parse('2026-12-02T12:00:00Z');
 const limite = agora - 7 * 86_400_000;
@@ -58,4 +58,21 @@ test('na virada do dia as ofertas de ontem saem e as novas continuam entrando', 
   assert.deepEqual([ids(e).length, e.ultimo], [0, 30]);
   await atualizarEstado(e, { limite: agora + 1, maximo: 5000, agora, ler: fazerLer((id) => id >= 1 && id <= 31, 20) });
   assert.deepEqual(ids(e), [31]);
+});
+
+test('só aceita o bot; sem autor, exige o modelo completo', () => {
+  const ok = (autor, texto) => doBot({ autor, texto }, new Set(['meu_bot']), ['OFERTA', 'Compre aqui']);
+  assert.equal(ok('Meu_Bot', 'qualquer'), true);
+  assert.equal(ok('', 'OFERTA Compre aqui'), true);
+  assert.equal(ok('', 'OFERTA'), false);
+  assert.equal(ok('outro', 'OFERTA Compre aqui'), false);
+  assert.equal(ok('?', 'OFERTA Compre aqui'), false);
+  assert.equal(doBot({ autor: '', texto: 'x' }, new Set(), undefined), false);
+});
+
+test('diferencia autor sem usuário de autor não informado', () => {
+  const autor = (nome) => lerBloco(`<div data-post="g/5"><span class="tgme_widget_message_author_name"><span dir="auto">${nome}</span></span>
+    <a class="tgme_widget_message_date" href="x"><time datetime="2026-12-01T12:00:00+00:00"></time></a></div>`).autor;
+  assert.equal(autor('Fulano'), '?');
+  assert.equal(autor(''), '');
 });

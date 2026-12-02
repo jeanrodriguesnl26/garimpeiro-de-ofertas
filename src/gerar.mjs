@@ -28,7 +28,7 @@ async function mensagensDoTelegram() {
   const opcoes = { limite: inicioDoDia(), maximo: config.maximoDeOfertas };
   return (await ehCanal(nome))
     ? lerCanal(nome, opcoes)
-    : lerGrupo(nome, { ...opcoes, autores: config.postadoPor, arquivo: pasta('cache/mensagens.json') });
+    : lerGrupo(nome, { ...opcoes, autores: config.postadoPor, textos: config.textosDoBot, arquivo: pasta('cache/mensagens.json') });
 }
 
 /** Guarda as fotos em cache/ para não baixar tudo de novo a cada atualização. */
