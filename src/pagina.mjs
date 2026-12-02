@@ -11,7 +11,7 @@ const externo = 'target="_blank" rel="sponsored nofollow noopener"';
 
 function card(o, cat) {
   const nomeLoja = o.loja === 'Loja' ? '' : o.loja;
-  return `<li class="card" data-id="${o.id}" data-preco="${o.preco ?? ''}" data-desconto="${o.desconto ?? 0}">
+  return `<li class="card" data-id="${o.id}" data-hora="${Date.parse(o.data)}" data-preco="${o.preco ?? ''}" data-desconto="${o.desconto ?? 0}">
   <div class="foto${o.foto ? '' : ' sem-foto'}">
     ${o.foto ? `<img src="${esc(o.foto)}" alt="" loading="lazy" decoding="async">` : icone(cat.icone)}
     ${o.desconto ? `<span class="desconto">-${o.desconto}%</span>` : ''}
@@ -74,7 +74,7 @@ ${demo ? '<p class="aviso-demo">Página de demonstração: produtos, preços e c
   <div class="largura abertura">
     <div>
       <h1>Garimpei pra você</h1>
-      <p>${n ? `${n} ${n > 1 ? 'achados' : 'achado'} dos últimos ${config.diasNoSite} dias. O último chegou <time datetime="${esc(ofertas[0].data)}">em ${dataBR(ofertas[0].data)}</time>.` : 'Os próximos achados aparecem aqui assim que saírem.'}</p>
+      <p id="resumo">${n ? `${n} ${n > 1 ? 'achados' : 'achado'} de hoje. O último chegou <time datetime="${esc(ofertas[0].data)}">em ${dataBR(ofertas[0].data)}</time>.` : 'Os achados de hoje aparecem aqui assim que saírem.'}</p>
       <label class="busca">${icone('search')}<span class="sr">Buscar oferta</span><input id="busca" type="search" placeholder="O que você procura?" autocomplete="off"></label>
     </div>
     <img class="mascote" src="mascote.jpg" alt="O Garimpeiro, de chapéu e picareta, segurando uma etiqueta de desconto" width="640" height="472">
@@ -94,7 +94,7 @@ ${n ? `<nav class="categorias" aria-label="Categorias"><div class="largura trilh
   <ul class="grade">${c.ofertas.map((o) => card(o, c)).join('\n')}</ul>
   <a class="ver-todas" href="#${c.id}" hidden>Ver todas as ${c.ofertas.length} ofertas</a>
 </section>`).join('\n')}
-  <div id="vazio" class="vazio"${n ? ' hidden' : ''}><p><strong>${n ? 'Nenhum achado com essa busca.' : 'Ainda não há ofertas por aqui.'}</strong></p><p>${n ? 'Tente outra palavra ou peça o produto no grupo.' : 'Entre no grupo para ver primeiro.'}</p><a class="botao" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">Entrar no grupo</a></div>
+  <div id="vazio" class="vazio"${n ? ' hidden' : ''}><p><strong>${n ? 'Nenhum achado com essa busca.' : 'Os achados de hoje ainda não saíram.'}</strong></p><p>${n ? 'Tente outra palavra ou peça o produto no grupo.' : 'Entre no grupo para ver primeiro.'}</p><a class="botao" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">Entrar no grupo</a></div>
 </main>
 <footer>
   <div class="largura rodape">

@@ -1,6 +1,9 @@
 // Lê as páginas públicas do Telegram (sem login e sem token). Canais têm histórico em t.me/s/<canal>;
 // para grupos, veja grupo.mjs.
 
+/** Meia-noite de hoje em Brasília (UTC-3). O site só mostra ofertas postadas a partir daí. */
+export const inicioDoDia = (agora = Date.now()) => Math.floor((agora - 10_800_000) / 86_400_000) * 86_400_000 + 10_800_000;
+
 const entidades = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 export const decodificar = (s) =>
   s.replace(/&(?:#x([\da-f]+)|#(\d+)|(\w+));/gi, (tudo, hex, dec, nome) =>
@@ -51,9 +54,8 @@ export async function baixarPagina(url) {
 
 export const ehCanal = async (nome) => (await baixarPagina(`https://t.me/s/${nome}`)).includes('tgme_widget_message_wrap');
 
-/** Volta no histórico do canal até cobrir `dias` ou juntar `maximo` mensagens. */
-export async function lerCanal(canal, { dias, maximo }) {
-  const limite = Date.now() - dias * 86_400_000;
+/** Volta no histórico do canal até a data `limite` ou juntar `maximo` mensagens. */
+export async function lerCanal(canal, { limite, maximo }) {
   const mensagens = new Map();
   let antes = Infinity;
   while (mensagens.size < maximo) {

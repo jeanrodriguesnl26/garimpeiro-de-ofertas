@@ -91,14 +91,14 @@ export async function atualizarEstado(estado, { limite, maximo, ler, agora = Dat
   return estado;
 }
 
-export async function lerGrupo(grupo, { dias, maximo, autores, arquivo }) {
+export async function lerGrupo(grupo, { limite, maximo, autores, arquivo }) {
   let estado = { grupo, ultimo: 0, mensagens: {} };
   try {
     const salvo = JSON.parse(await readFile(arquivo, 'utf8'));
     if (salvo.grupo === grupo) estado = salvo;
   } catch { /* primeira execução */ }
 
-  await atualizarEstado(estado, { limite: Date.now() - dias * 86_400_000, maximo, ler: (id) => lerMensagem(grupo, id) });
+  await atualizarEstado(estado, { limite, maximo, ler: (id) => lerMensagem(grupo, id) });
   await mkdir(dirname(arquivo), { recursive: true });
   await writeFile(arquivo, JSON.stringify(estado));
 
@@ -108,6 +108,7 @@ export async function lerGrupo(grupo, { dias, maximo, autores, arquivo }) {
   const aceitas = todas.filter((m) => permitidos.has(m.autor.toLowerCase()));
   const semAutor = todas.filter((m) => !m.autor).length;
   console.log(`Grupo: ${todas.length} mensagens, ${aceitas.length} do bot, ${semAutor} aguardando o Telegram informar o autor.`);
-  if (!aceitas.length) throw new Error(`Nenhuma mensagem de ${[...permitidos].join(', ')} em t.me/${grupo}. Confira "postadoPor" no config.json.`);
+  // De madrugada é normal não haver nada: publica a página vazia em vez de manter os preços de ontem.
+  if (!aceitas.length) console.warn(`Nenhuma oferta de ${[...permitidos].join(', ')} hoje. Se o bot já postou, confira "postadoPor" no config.json.`);
   return aceitas.sort((a, b) => b.id - a.id).slice(0, maximo);
 }

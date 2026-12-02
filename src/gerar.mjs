@@ -6,7 +6,7 @@ import { categorias } from './categorias.mjs';
 import { montarOfertas } from './ofertas.mjs';
 import { pagina } from './pagina.mjs';
 import { lerGrupo } from './grupo.mjs';
-import { ehCanal, lerCanal } from './telegram.mjs';
+import { ehCanal, inicioDoDia, lerCanal } from './telegram.mjs';
 
 const pasta = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 const demo = process.argv.includes('--demo');
@@ -16,7 +16,7 @@ async function mensagensDeExemplo() {
   const lista = JSON.parse(await readFile(pasta('dados/exemplo.json'), 'utf8'));
   return lista.map(([minutos, texto], i) => ({
     id: lista.length - i, texto, links: ['https://shopee.com.br/'],
-    data: new Date(Date.now() - minutos * 60_000).toISOString(),
+    data: new Date(Math.max(inicioDoDia(), Date.now() - minutos * 60_000)).toISOString(),
   }));
 }
 
@@ -25,7 +25,7 @@ async function mensagensDoTelegram() {
   if (!/^[a-z]\w{3,31}$/i.test(nome)) {
     throw new Error('Preencha "telegram" no config.json com o endereço PÚBLICO do grupo ou canal (ex.: "meugrupo"). Links de convite com "+" não funcionam.');
   }
-  const opcoes = { dias: config.diasNoSite, maximo: config.maximoDeOfertas };
+  const opcoes = { limite: inicioDoDia(), maximo: config.maximoDeOfertas };
   return (await ehCanal(nome))
     ? lerCanal(nome, opcoes)
     : lerGrupo(nome, { ...opcoes, autores: config.postadoPor, arquivo: pasta('cache/mensagens.json') });

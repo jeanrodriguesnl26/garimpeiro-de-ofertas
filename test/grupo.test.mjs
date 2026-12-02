@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atualizarEstado, lerMensagem } from '../src/grupo.mjs';
+import { inicioDoDia } from '../src/telegram.mjs';
 
 const agora = Date.parse('2026-12-02T12:00:00Z');
 const limite = agora - 7 * 86_400_000;
@@ -41,4 +42,20 @@ test('tenta de novo quando falta o autor e não confunde falha com post apagado'
   assert.equal((await lerMensagem('g', 5, async () => pagina(''), 0)).autor, '');
   assert.equal(await lerMensagem('g', 5, async () => '<div class="err_message"><div class="tgme_widget_message_error">Post not found</div>', 0), null);
   await assert.rejects(lerMensagem('g', 5, async () => '<html>manutenção</html>', 0));
+});
+
+test('o dia vira à meia-noite de Brasília', () => {
+  const inicio = (d) => new Date(inicioDoDia(Date.parse(d))).toISOString();
+  assert.equal(inicio('2026-12-02T15:00:00Z'), '2026-12-02T03:00:00.000Z');
+  assert.equal(inicio('2026-12-03T02:59:59Z'), '2026-12-02T03:00:00.000Z');
+  assert.equal(inicio('2026-12-03T03:00:00Z'), '2026-12-03T03:00:00.000Z');
+});
+
+test('na virada do dia as ofertas de ontem saem e as novas continuam entrando', async () => {
+  const ler = fazerLer((id) => id >= 1 && id <= 30, 30);
+  const e = await atualizarEstado(novo(), { limite, maximo: 5000, agora, ler });
+  await atualizarEstado(e, { limite: agora + 1, maximo: 5000, agora, ler });
+  assert.deepEqual([ids(e).length, e.ultimo], [0, 30]);
+  await atualizarEstado(e, { limite: agora + 1, maximo: 5000, agora, ler: fazerLer((id) => id >= 1 && id <= 31, 20) });
+  assert.deepEqual(ids(e), [31]);
 });

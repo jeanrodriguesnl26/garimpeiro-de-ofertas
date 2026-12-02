@@ -16,18 +16,48 @@ function atualizarHoras() {
 }
 
 atualizarHoras();
-setInterval(atualizarHoras, 60000);
+
+// Só valem ofertas de hoje (meia-noite de Brasília, UTC-3), mesmo que o site demore a ser atualizado.
+const inicioDoDia = () => Math.floor((Date.now() - 10800000) / 86400000) * 86400000 + 10800000;
+const hoje = inicioDoDia();
+setInterval(() => (inicioDoDia() === hoje ? atualizarHoras() : location.reload()), 60000);
 
 const secoes = [...document.querySelectorAll('section[data-categoria]')].map((el) => ({
   el, id: el.dataset.categoria, grade: el.querySelector('.grade'), verTodas: el.querySelector('.ver-todas'),
 }));
-const cards = secoes.flatMap((s) =>
+const todos = secoes.flatMap((s) =>
   [...s.grade.children].map((el) => ({
-    el, secao: s, id: +el.dataset.id, desconto: +el.dataset.desconto,
+    el, secao: s, id: +el.dataset.id, hora: +el.dataset.hora, desconto: +el.dataset.desconto,
     preco: el.dataset.preco ? +el.dataset.preco : Infinity,
     texto: semAcento(el.querySelector('h3').textContent + ' ' + (el.querySelector('.loja')?.textContent ?? '')),
   }))
 );
+
+const cards = todos.filter((c) => c.hora >= hoje);
+if (cards.length < todos.length) esconderVencidas();
+
+function esconderVencidas() {
+  for (const c of todos) if (c.hora < hoje) c.el.remove();
+  for (const a of document.querySelectorAll('.categorias a')) {
+    const total = cards.filter((c) => a.hash === '#tudo' || a.hash === `#${c.secao.id}`).length;
+    a.querySelector('b').textContent = total;
+    a.hidden = !total;
+  }
+  for (const s of secoes) {
+    s.verTodas.textContent = `Ver todas as ${s.grade.children.length} ofertas`;
+    s.el.hidden = !s.grade.children.length;
+  }
+  if (cards.length) {
+    $('#resumo').firstChild.textContent = `${cards.length} ${cards.length > 1 ? 'achados' : 'achado'} de hoje. O último chegou `;
+  } else {
+    $('#resumo').textContent = 'Os achados de hoje aparecem aqui assim que saírem.';
+    $('#vazio strong').textContent = 'Os achados de hoje ainda não saíram.';
+    $('#vazio p + p').textContent = 'Entre no grupo para ver primeiro.';
+    $('#vazio').hidden = false;
+    $('.categorias').hidden = true;
+    $('.controles').hidden = true;
+  }
+}
 
 const ordenar = {
   recentes: (a, b) => b.id - a.id,

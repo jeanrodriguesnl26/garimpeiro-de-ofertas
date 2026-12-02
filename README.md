@@ -17,7 +17,7 @@ A cada 15 minutos (às vezes o GitHub atrasa um pouco), o GitHub Actions lê o g
 - **Tirar uma oferta do site:** apague o post no grupo, ou edite colocando `ESGOTADO` no começo de uma linha. Pode levar algumas horas para sumir, porque os posts antigos são conferidos aos poucos.
 - **Escolher a categoria:** inclua uma hashtag no post: `#cozinha` `#casa` `#tecnologia` `#beleza` `#moda` `#infantil` `#pets` `#ferramentas` `#mercado` `#esporte` `#hobbies` `#cupons` `#outros`. Sem hashtag, o site decide pelas palavras de `src/categorias.mjs`.
 - **Post que aparece no site:** precisa ter nome do produto e link da loja. Preço, preço antigo, cupom e foto são opcionais.
-- **Tempo no site:** `diasNoSite` em `config.json` (hoje, 7 dias).
+- **Tempo no site:** só aparecem as ofertas postadas no dia. À meia-noite (horário de Brasília) a lista zera e vai enchendo de novo conforme o bot posta.
 
 ## No computador
 
