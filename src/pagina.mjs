@@ -23,10 +23,12 @@ function card(o, cat) {
     <div class="valores">
       ${o.precoAntigo ? `<p class="antigo"><span class="sr">Antes </span><s>${reais(o.precoAntigo)}</s></p>` : o.aPartirDe ? '<p class="antigo">a partir de</p>' : ''}
       ${o.preco !== null ? `<p class="etiqueta">${reais(o.preco)}</p>` : ''}
+      ${o.soComCupom ? '<p class="com-cupom">usando o cupom</p>' : o.precoComCupom ? `<p class="com-cupom"><strong>${reais(o.precoComCupom)}</strong> com cupom</p>` : ''}
       ${o.regras.map((r) => `<p class="regra">${esc(r)}</p>`).join('')}
       ${o.freteGratis ? '<p class="frete">Frete grátis</p>' : ''}
     </div>
     ${o.cupons.map((c) => `<button class="cupom" type="button" data-cupom="${esc(c)}" aria-label="Copiar cupom ${esc(c)}"><span>${esc(c)}</span>${icone('copy')}</button>`).join('')}
+    ${o.resgate ? `<a class="cupom" href="${esc(o.resgate)}" ${externo}><span>Resgatar cupom</span>${icone('ticket-percent')}</a>` : ''}
     ${o.maisLinks.length ? `<details class="mais"><summary>Mais ${o.maisLinks.length} ${o.maisLinks.length > 1 ? 'links' : 'link'}</summary><ul>${o.maisLinks.map((l) => `<li><a href="${esc(l.url)}" ${externo}>${esc(l.rotulo)}</a></li>`).join('')}</ul></details>` : ''}
     <span class="pegar" aria-hidden="true">${o.categoria === 'cupons' ? 'Usar cupom' : o.preco === null ? 'Ver preço' : 'Pegar oferta'}</span>
   </div>

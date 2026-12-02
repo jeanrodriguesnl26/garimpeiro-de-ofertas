@@ -114,7 +114,7 @@ if (cards.length) {
 
 let fimDoRecado;
 document.addEventListener('click', async (e) => {
-  const botao = e.target.closest('.cupom');
+  const botao = e.target.closest('[data-cupom]');
   if (!botao) return;
   const codigo = botao.dataset.cupom;
   let texto = `Cupom ${codigo} copiado. Cole na hora de pagar.`;

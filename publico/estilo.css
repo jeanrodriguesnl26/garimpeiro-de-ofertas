@@ -101,6 +101,8 @@ h3 { font-size: 1rem; line-height: 1.35; font-weight: 700; display: -webkit-box;
 .valores { margin-top: auto; }
 .antigo, .frete { font-size: .875rem; color: var(--apagado); }
 .regra { font-weight: 700; }
+.com-cupom { margin-top: .25rem; font-size: .875rem; color: #6b4e00; }
+.com-cupom strong { font-size: 1rem; }
 .frete { margin-top: .25rem; color: var(--verde); font-weight: 800; }
 /* A etiqueta que o Garimpeiro segura na mão */
 .etiqueta {
@@ -111,7 +113,7 @@ h3 { font-size: 1rem; line-height: 1.35; font-weight: 700; display: -webkit-box;
 .etiqueta::before { content: ''; position: absolute; left: .875rem; top: 50%; width: .5rem; height: .5rem; margin-top: -.25rem; border-radius: 50%; background: #fff; }
 .cupom {
   position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 44px; padding-inline: .75rem;
-  background: #fff8e1; border: 2px dashed #8f6800; border-radius: .625rem; font-weight: 800; font-size: .875rem; cursor: pointer;
+  background: #fff8e1; border: 2px dashed #8f6800; border-radius: .625rem; font-weight: 800; font-size: .875rem; text-decoration: none; cursor: pointer;
 }
 .cupom span { overflow: hidden; text-overflow: ellipsis; }
 .cupom:hover { background: #ffefbd; }

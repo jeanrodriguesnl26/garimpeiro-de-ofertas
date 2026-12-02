@@ -2,7 +2,7 @@
 
 Site de achadinhos que se atualiza sozinho com as promoções que o bot posta no grupo público [t.me/ogarimpeironl](https://t.me/ogarimpeironl).
 
-A cada 15 minutos (às vezes o GitHub atrasa um pouco), o GitHub Actions lê o grupo, separa as ofertas por categoria e publica o site no GitHub Pages. Não usa servidor, banco de dados nem senha do Telegram.
+A cada 10 minutos (às vezes o GitHub atrasa um pouco), o GitHub Actions lê o grupo, separa as ofertas por categoria e publica o site no GitHub Pages. Não usa servidor, banco de dados nem senha do Telegram.
 
 ## Colocar no ar
 

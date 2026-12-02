@@ -31,27 +31,34 @@ export function lerNumero(s) {
 
 export function extrairPrecos(texto) {
   const atuais = [];
+  const comCupom = [];
   let antigo = null;
   for (const m of texto.matchAll(/R\$\s*(\d[\d.]*(?:,\d{1,2})?)/gi)) {
     const valor = lerNumero(m[1]);
     const inicioLinha = texto.lastIndexOf('\n', m.index) + 1;
     const antes = semAcento(texto.slice(inicioLinha, m.index)).replace(/[*_`~]/g, '');
-    const depois = semAcento(texto.slice(m.index + m[0].length, m.index + m[0].length + 25));
+    const depois = semAcento(texto.slice(m.index + m[0].length).split('\n')[0].slice(0, 25));
     const apartir = /a partir( de)?\s*:?\s*$/.test(antes);
     // Parcela, valor de cupom, pedido mínimo, frete e economia não são o preço do produto.
     if (!valor || /^\s*(off|de desconto|de cashback|de economia)/.test(depois)) continue;
     if (/(\d\s*x\s*(de\s*)?|parcelas? de|acima de|minim[oa]( de)?|off em|compras? de|frete|economi\w*( de)?|desconto( de)?|cupom( de)?|cashback( de)?|ganhe)\s*:?\s*$/.test(antes)) continue;
     if (!apartir && /(^|[^a-z])(de|era|antes|custava|preco normal|preco antigo)\s*:?\s*$/.test(antes)) { antigo ??= valor; continue; }
-    atuais.push({ valor, apartir, forte: /(por|apenas|agora|hoje|sai|so)\s*:?\s*$/.test(antes) });
+    // "Com o cupom ... por: R$ 200" ou "R$ 200 com cupom": só vale para quem usa o cupom.
+    const exigeCupom = /cupo(m|ns)/.test(antes) || /^\s*\(?\s*(com|usando|no|aplicando)( o)? cupom/.test(depois);
+    (exigeCupom ? comCupom : atuais).push({ valor, apartir, forte: /(por|apenas|agora|hoje|sai|so)\s*:?\s*$/.test(antes) });
   }
-  const atual = atuais.find((p) => p.forte) ?? atuais[0];
-  if (!atual) return { preco: null, precoAntigo: null, aPartirDe: false, desconto: null };
+  const escolher = (lista) => lista.find((p) => p.forte) ?? lista[0];
+  const atual = escolher(atuais) ?? escolher(comCupom);
+  if (!atual) return { preco: null, precoAntigo: null, aPartirDe: false, desconto: null, precoComCupom: null, soComCupom: false };
+  const soComCupom = !atuais.length;
+  const valorCupom = escolher(comCupom)?.valor;
+  const precoComCupom = !soComCupom && valorCupom < atual.valor ? valorCupom : null;
   if (antigo !== null && antigo <= atual.valor) antigo = null;
   const linhaDesconto = texto.split('\n').find((l) => /\d\s*%\s*(off|de desconto)/i.test(l) && !/cupo/i.test(l));
   const desconto = antigo
     ? Math.round((1 - atual.valor / antigo) * 100)
     : +(linhaDesconto?.match(/(\d{1,2})\s*%/)?.[1] ?? 0);
-  return { preco: atual.valor, precoAntigo: antigo, aPartirDe: atual.apartir, desconto: desconto || null };
+  return { preco: atual.valor, precoAntigo: antigo, aPartirDe: atual.apartir, desconto: desconto || null, precoComCupom, soComCupom };
 }
 
 const naoECupom = /^(CUPOM|CUPONS|DESCONTO|FRETE|GRATIS|SHOPEE|AMAZON|MERCADO|MAGALU|LIVRE|LOJA|AQUI|ABAIXO|RESGATE|APLIQUE|PRIME|LINK|SITE|PAGINA|ANUNCIO|PRODUTO|PARA|APLICADO|\d+)$/;
@@ -115,6 +122,9 @@ export function paraOferta(msg) {
 
   const categoria = soCupom && /cupo(m|ns)/i.test(titulo) ? 'cupons' : classificar(titulo, msg.texto);
 
+  const extras = links.slice(1).map((l, i) => ({ url: l.url, rotulo: rotuloDoLink(msg.texto, l.url, i + 1) }));
+  const resgate = extras.find((l) => /cupo(m|ns)/i.test(l.rotulo));
+
   return {
     id: msg.id,
     data: msg.data,
@@ -124,7 +134,8 @@ export function paraOferta(msg) {
     cupons: extrairCupons(msg.texto),
     loja: links[0].loja,
     link: links[0].url,
-    maisLinks: links.slice(1).map((l, i) => ({ url: l.url, rotulo: rotuloDoLink(msg.texto, l.url, i + 1) })),
+    resgate: resgate?.url ?? null,
+    maisLinks: extras.filter((l) => l !== resgate),
     nota: lerNota(msg.texto),
     freteGratis: /frete\s+gr[aá]tis/i.test(msg.texto),
     categoria,

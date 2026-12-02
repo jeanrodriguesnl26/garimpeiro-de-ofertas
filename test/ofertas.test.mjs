@@ -54,6 +54,17 @@ test('formato do bot do grupo', () => {
   assert.equal(paraOferta(msg('🔥 OFERTA DO GARIMPEIRO 🔥\n👀 Adaptador de Cápsulas\n💥 R$ 10,20')).titulo, 'Adaptador de Cápsulas');
 });
 
+test('preço com cupom não toma o lugar do preço normal', () => {
+  const o = paraOferta(msg('🔥 OFERTA DO GARIMPEIRO 🔥\n\n🔥 Sanduicheira Inox\n\n💥 R$ 220,06\n\n🎟️ Com o cupom R$ 20 OFF (Todas as lojas) da Shopee por: R$ 200,06\n\n🛒 Compre aqui 👉 https://s.shopee.com.br/a\n\n🎟️ Resgate o cupom aqui: https://s.shopee.com.br/b',
+    ['https://s.shopee.com.br/a', 'https://s.shopee.com.br/b']));
+  assert.deepEqual([o.preco, o.precoComCupom, o.soComCupom, o.link, o.resgate, o.maisLinks], [220.06, 200.06, false, 'https://s.shopee.com.br/a', 'https://s.shopee.com.br/b', []]);
+  const p = (t) => { const r = extrairPrecos(t); return [r.preco, r.precoAntigo, r.precoComCupom, r.soComCupom]; };
+  assert.deepEqual(p('De R$ 259,61\nPor R$ 199,90\nCom o cupom R$ 20 OFF por: R$ 179,90'), [199.9, 259.61, 179.9, false]);
+  assert.deepEqual(p('Por R$ 99 ou R$ 89 com cupom'), [99, null, 89, false]);
+  assert.deepEqual(p('R$ 49,90 com o cupom CASA10'), [49.9, null, null, true]);
+  assert.deepEqual(p('R$ 50\nCupom: CASA10'), [50, null, null, false]);
+});
+
 test('lojas', () => {
   assert.equal(lojaDoLink('https://s.shopee.com.br/x'), 'Shopee');
   assert.equal(lojaDoLink('https://amzn.to/x'), 'Amazon');
