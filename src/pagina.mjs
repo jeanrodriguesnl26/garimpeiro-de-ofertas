@@ -52,16 +52,17 @@ export function pagina({ config, ofertas, categorias, demo, url }) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(config.nome)} | Achadinhos do dia</title>
 <meta name="description" content="${descricao}">
-<meta name="theme-color" content="#0b5a38">
+<meta name="theme-color" content="#1e1a16">
 ${demo ? '<meta name="robots" content="noindex">' : ''}
 <meta property="og:type" content="website">
 <meta property="og:title" content="${esc(config.nome)}">
 <meta property="og:description" content="${descricao}">
-${base ? `<meta property="og:url" content="${esc(base)}"><meta property="og:image" content="${esc(base)}mascote.jpg"><link rel="canonical" href="${esc(base)}">` : ''}
-<link rel="icon" href="logo.png">
+${base ? `<meta property="og:url" content="${esc(base)}"><meta property="og:image" content="${esc(base)}avatar-perfil.png"><link rel="canonical" href="${esc(base)}">` : ''}
+<link rel="icon" href="simbolo-192.png">
+<link rel="apple-touch-icon" href="simbolo-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:opsz,wght@6..12,400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Inter:wght@400..800&display=swap">
 <link rel="stylesheet" href="estilo.css?v=${versao('estilo.css')}">
 <script src="app.js?v=${versao('app.js')}" defer></script>
 </head>
@@ -70,16 +71,17 @@ ${base ? `<meta property="og:url" content="${esc(base)}"><meta property="og:imag
 ${demo ? '<p class="aviso-demo">Página de demonstração: produtos, preços e cupons são fictícios.</p>' : ''}
 <header class="topo">
   <div class="largura topo-linha">
-    <a class="marca" href="#tudo"><img src="logo.png" alt="" width="48" height="48"><span>${esc(config.nome)}</span></a>
-    <a class="botao" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">${icone('message-circle')}<span>Entrar no grupo</span></a>
+    <a class="marca" href="#tudo"><img src="simbolo-192.png" alt="" width="44" height="44"><span>O Garimpeiro <em>de Ofertas</em></span></a>
+    <a class="botao-vip" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">${icone('message-circle')}<span>Entrar no grupo <span class="some-celular">VIP</span></span></a>
   </div>
   <div class="largura abertura">
     <div>
-      <h1>Garimpei pra você</h1>
-      <p id="resumo">${n ? `${n} ${n > 1 ? 'achados' : 'achado'} de hoje. O último chegou <time datetime="${esc(ofertas[0].data)}">em ${dataBR(ofertas[0].data)}</time>.` : 'Os achados de hoje aparecem aqui assim que saírem.'}</p>
+      <p class="selo">Achados do dia</p>
+      <h1>Garimpei <span>pra você</span></h1>
+      <p id="resumo">${n ? `${n} ${n > 1 ? 'achados' : 'achado'} da Shopee e outras lojas, com preço, cupom e link direto. O último chegou <time datetime="${esc(ofertas[0].data)}">em ${dataBR(ofertas[0].data)}</time>.` : 'Os achados de hoje aparecem aqui assim que saírem.'}</p>
       <label class="busca">${icone('search')}<span class="sr">Buscar oferta</span><input id="busca" type="search" placeholder="O que você procura?" autocomplete="off"></label>
     </div>
-    <img class="mascote" src="mascote.jpg" alt="O Garimpeiro, de chapéu e picareta, segurando uma etiqueta de desconto" width="640" height="472">
+    <img class="avatar" src="avatar-pepita.png" alt="O Garimpeiro, de capacete amarelo, segurando uma pepita de ouro" width="480" height="620">
   </div>
 </header>
 ${n ? `<nav class="categorias" aria-label="Categorias"><div class="largura trilho">
@@ -96,11 +98,22 @@ ${n ? `<nav class="categorias" aria-label="Categorias"><div class="largura trilh
   <ul class="grade">${c.ofertas.map((o) => card(o, c)).join('\n')}</ul>
   <a class="ver-todas" href="#${c.id}" hidden>Ver todas as ${c.ofertas.length} ofertas</a>
 </section>`).join('\n')}
-  <div id="vazio" class="vazio"${n ? ' hidden' : ''}><p><strong>${n ? 'Nenhum achado com essa busca.' : 'Os achados de hoje ainda não saíram.'}</strong></p><p>${n ? 'Tente outra palavra ou peça o produto no grupo.' : 'Entre no grupo para ver primeiro.'}</p><a class="botao" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">Entrar no grupo</a></div>
+  <div id="vazio" class="vazio"${n ? ' hidden' : ''}><p><strong>${n ? 'Nenhum achado com essa busca.' : 'Os achados de hoje ainda não saíram.'}</strong></p><p>${n ? 'Tente outra palavra ou peça o produto no grupo.' : 'Entre no grupo para ver primeiro.'}</p><a class="botao-vip" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">${icone('message-circle')}<span>Entrar no grupo VIP</span></a></div>
 </main>
+<aside class="vip" aria-labelledby="t-vip">
+  <div class="largura vip-linha">
+    <div>
+      <p class="selo">Grátis</p>
+      <h2 id="t-vip">Ofertas relâmpago saem primeiro no <span>grupo VIP</span></h2>
+      <p>Achados garimpados todo dia, cupons e preços baixos antes de acabar. Só eu posto, sem bagunça, e você sai quando quiser.</p>
+      <a class="botao-ouro" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">${icone('message-circle')}<span>Entrar no grupo VIP</span></a>
+    </div>
+    <img src="avatar-joinha.png" alt="" width="380" height="500" loading="lazy">
+  </div>
+</aside>
 <footer>
   <div class="largura rodape">
-    <p><strong>${esc(config.nome)}</strong></p>
+    <p class="marca"><img src="simbolo-192.png" alt="" width="40" height="40" loading="lazy"><span>O Garimpeiro <em>de Ofertas</em></span></p>
     <p>Os links são de afiliado: posso ganhar comissão pela compra, sem custo a mais para você.</p>
     <p>Preços, cupons e estoque valem para o momento da postagem e podem mudar. Confira sempre na loja antes de pagar.</p>
     <p class="redes"><a href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">Grupo no WhatsApp</a>${config.instagram ? `<a href="https://www.instagram.com/${esc(config.instagram)}/" target="_blank" rel="noopener">Instagram @${esc(config.instagram)}</a>` : ''}</p>
