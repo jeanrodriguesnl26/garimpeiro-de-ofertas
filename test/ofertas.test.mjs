@@ -79,12 +79,34 @@ test('categorias', () => {
   assert.equal(c('Kit 5 Potes Herméticos'), 'cozinha');
   assert.equal(c('Cama para Cachorro'), 'pets');
   assert.equal(c('Conjunto Infantil Verão'), 'infantil');
-  assert.equal(c('Monitor digital de pressão arterial de braço'), 'beleza');
+  assert.equal(c('Monitor digital de pressão arterial de braço'), 'saude');
   assert.equal(c('Monitor Gamer 24'), 'tecnologia');
-  assert.equal(c('Base Sabão Líquido Faz 20L'), 'mercado');
+  assert.equal(c('Base Sabão Líquido Faz 20L'), 'limpeza');
   assert.equal(c('O Diário de Anne Frank - Capa Especial'), 'hobbies');
   assert.equal(c('Trem bala'), 'outros');
   assert.equal(c('Trem bala', 'x #Cozinha'), 'cozinha');
+});
+
+test('categorias: casos que já caíram no lugar errado', () => {
+  const casos = {
+    limpeza: ['Escova 3 Em 1 Vassoura Rodo Gap Limpeza Esfregão Mop Limpa', 'Escova de Silicone 2 em 1 para Vaso Sanitário', 'Mini Aspirador De Pó 3 em 1', 'Pano de Chão Microfibra 60x80cm Automotivo'],
+    beleza: ['Escova Secadora Modeladora 3 em 1', 'Água Micelar L\'Oréal 200ml', 'Kit Gota de Colágeno Kokeshi'],
+    saude: ['Melatonina Neo Química Com 90 Cápsulas', 'Óleo de Abóbora e Vitamina E 60 Cápsulas Imunidade e Cabelo', 'Balança Digital Smart Bioimpedância'],
+    mercado: ['Kit 48 Cápsulas Importadas de Café Bicafé', 'NESCAFÉ DOLCE GUSTO Mochaccino 10 cápsulas', 'PAÇOQUITA C/100 UNID'],
+    tecnologia: ['Capa Case Compatível Com Motorola Moto Edge 20', 'HUAWEI Band 10 | Relógio Smartwatch', 'Clipe Anel Luz Pra Selfie Ring Light', 'Suporte De Mesa Para Tv Monitor', 'Rastreador AirTag Localizador GPS Mala Carro Moto Pet Criança'],
+    automotivo: ['Espelho Retrovisor Da Motocicleta', 'Piscas Moto Seta Led Sequencial', 'Pneu traseiro para moto 90/90 aro 18', 'Par Palhetas Limpador Parabrisa'],
+    calcados: ['Tênis de Corrida Ultraleves', 'Babuche Feminino Confortável'],
+    acessorios: ['Guarda Chuva Dupla Face Reforçado', 'Organizador de Mala de Bagagem Viagem Kit 6 Peças Bolsa', 'Relógio Feminino Prova D´agua'],
+    moda: ['Calça Jeans Masculina Skinny', 'Kit 5 Cuecas Boxer'],
+    hobbies: ['Bainha Mágica Instantanea faça barra', 'Agenda 2027 A5 Florescer /Pet/Travel', 'Caneta Gel Colorgel Canetinhas'],
+    infantil: ['Blocos de Montar Carro de Corrida Fórmula 1', 'Saída De Maternidade Menino Com 5 Peças', 'Carrinho de Controle Remoto Ferrari'],
+    pets: ['Escova Magica Tira Pelo De Animais Remove Pelos Cães Gatos', 'Bifinho Petisção Sabor Carne 1kg'],
+    cozinha: ['Kit Conjunto De 19 Peças Utensílios Cozinha Silicone', '24 PÇS Conjunto de Saco de Confeiteira de Silicone com Bico para Decoração'],
+    casa: ['Kit Lavabo Pet Ambar Difusor de Varetas', 'Mini Jesus Sentado 5 cm Enfeite Religioso para Monitor'],
+  };
+  for (const [esperada, titulos] of Object.entries(casos)) {
+    for (const t of titulos) assert.equal(classificar(t, ''), esperada, t);
+  }
 });
 
 test('cupons diferentes com o mesmo título não se misturam', () => {
