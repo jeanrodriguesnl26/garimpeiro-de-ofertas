@@ -65,5 +65,10 @@ await mkdir(pasta('site/fotos'), { recursive: true });
 await cp(pasta('publico'), pasta('site'), { recursive: true });
 if (!demo) await baixarFotos(ofertas);
 await writeFile(pasta('site/index.html'), pagina({ config, ofertas, categorias, demo, url: process.env.URL_DO_SITE ?? '' }));
+// Lista simples das ofertas, usada pela rotina que monta as artes do Instagram (npm run artes).
+await writeFile(pasta('site/ofertas.json'), JSON.stringify(ofertas.map((o) => ({
+  id: o.id, data: o.data, titulo: o.titulo, categoria: o.categoria, loja: o.loja, foto: o.foto,
+  preco: o.preco, precoAntigo: o.precoAntigo, aPartirDe: o.aPartirDe ?? false, desconto: o.desconto, cupons: o.cupons, freteGratis: o.freteGratis,
+}))));
 
 console.log(`${mensagens.length} mensagens lidas, ${ofertas.length} ofertas no site${demo ? ' (exemplo)' : ''}.`);
