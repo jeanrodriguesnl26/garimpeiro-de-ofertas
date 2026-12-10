@@ -1,6 +1,6 @@
 const $ = (s) => document.querySelector(s);
 const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const POR_SECAO = 8;
+const POR_SECAO = 10;
 
 // "há 12 min" no lugar da data
 const relativo = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto', style: 'short' });
@@ -43,9 +43,19 @@ function esconderVencidas() {
     a.querySelector('b').textContent = total;
     a.hidden = !total;
   }
+  for (const a of document.querySelectorAll('.atalhos a')) {
+    const total = cards.filter((c) => a.hash === `#${c.secao.id}`).length;
+    a.querySelector('b').textContent = `${total} ${total > 1 ? 'achados' : 'achado'}`;
+    a.parentElement.hidden = !total;
+  }
   for (const s of secoes) {
-    s.verTodas.textContent = `Ver todas as ${s.grade.children.length} ofertas`;
+    s.verTodas.querySelector('b').textContent = s.grade.children.length;
     s.el.hidden = !s.grade.children.length;
+  }
+  const destaques = $('.destaques');
+  if (destaques) {
+    for (const el of destaques.querySelectorAll('.card')) if (+el.dataset.hora < hoje) el.remove();
+    if (destaques.querySelectorAll('.card').length < 3) destaques.remove();
   }
   if (cards.length) {
     $('#resumo').firstChild.textContent = `${cards.length} ${cards.length > 1 ? 'achados' : 'achado'} de hoje. O último chegou `;
@@ -55,6 +65,7 @@ function esconderVencidas() {
     $('#vazio p + p').textContent = 'Entre no grupo para ver primeiro.';
     $('#vazio').hidden = false;
     $('.categorias').hidden = true;
+    $('.atalhos')?.remove();
     $('.controles').hidden = true;
   }
 }
@@ -73,13 +84,17 @@ function mostrar() {
   const ordem = $('#ordem').value;
   const visiveis = cards.filter((c) => (categoria === 'tudo' || c.secao.id === categoria) && termos.every((t) => c.texto.includes(t)));
   const porSecao = ordem === 'categoria';
+  const inicial = porSecao && categoria === 'tudo' && !termos.length;
+  for (const el of document.querySelectorAll('.atalhos, .destaques')) el.hidden = !inicial;
 
   if (porSecao) {
     const limitar = categoria === 'tudo' && !termos.length;
     for (const s of secoes) {
       const daSecao = visiveis.filter((c) => c.secao === s);
       s.grade.replaceChildren(...daSecao.slice(0, limitar ? POR_SECAO : undefined).map((c) => c.el));
-      s.verTodas.hidden = !limitar || daSecao.length <= POR_SECAO;
+      s.verTodas.hidden = !limitar;
+      s.el.classList.toggle('em-trilho', limitar);
+      s.grade.scrollLeft = 0;
       s.el.hidden = !daSecao.length;
     }
   } else {
@@ -87,6 +102,7 @@ function mostrar() {
     $('#lista-unica').replaceChildren(...visiveis.sort(ordenar[ordem]).map((c) => c.el));
   }
   $('#lista-unica').hidden = porSecao;
+  requestAnimationFrame(atualizarSetas);
   $('#vazio').hidden = visiveis.length > 0;
   $('#contagem').textContent = `${visiveis.length} ${visiveis.length === 1 ? 'oferta' : 'ofertas'}`;
 
@@ -108,8 +124,46 @@ if (cards.length) {
   addEventListener('hashchange', () => {
     mostrar();
     const topo = $('#ofertas').getBoundingClientRect().top + scrollY - $('.categorias').offsetHeight;
-    if (scrollY > topo) scrollTo({ top: topo });
+    // Ao escolher uma categoria, leva direto às ofertas dela.
+    if (scrollY > topo || categoria !== 'tudo') scrollTo({ top: topo });
   });
+}
+
+// Setas das fileiras (no computador): só aparecem quando há mais cards para os lados.
+function atualizarSetas() {
+  for (const s of document.querySelectorAll('.destaques, section.em-trilho')) {
+    const grade = s.querySelector('.grade');
+    const setas = s.querySelector('.setas');
+    if (!setas) continue;
+    setas.hidden = grade.scrollWidth <= grade.clientWidth + 2;
+    const [antes, depois] = setas.querySelectorAll('button');
+    antes.disabled = grade.scrollLeft < 4;
+    depois.disabled = grade.scrollLeft + grade.clientWidth >= grade.scrollWidth - 4;
+  }
+}
+addEventListener('resize', atualizarSetas);
+document.addEventListener('scroll', (e) => { if (e.target.classList?.contains('grade')) atualizarSetas(); }, true);
+atualizarSetas();
+
+// Setas das fileiras (no computador)
+document.addEventListener('click', (e) => {
+  const seta = e.target.closest('[data-rolar]');
+  if (!seta) return;
+  const grade = seta.closest('section').querySelector('.grade');
+  grade.scrollBy({ left: +seta.dataset.rolar * grade.clientWidth * 0.9, behavior: 'smooth' });
+});
+
+// Botão do grupo VIP que acompanha a rolagem no celular
+const flutuante = $('.vip-flutuante');
+if (flutuante && 'IntersectionObserver' in window) {
+  const vistos = new Set();
+  // Some enquanto o topo, a faixa do VIP ou o rodapé estão na tela (já têm o botão).
+  const alvos = [$('.topo'), $('.vip'), $('footer')].filter(Boolean);
+  const obs = new IntersectionObserver((itens) => {
+    for (const i of itens) i.isIntersecting ? vistos.add(i.target) : vistos.delete(i.target);
+    flutuante.hidden = vistos.size > 0;
+  });
+  for (const a of alvos) obs.observe(a);
 }
 
 let fimDoRecado;

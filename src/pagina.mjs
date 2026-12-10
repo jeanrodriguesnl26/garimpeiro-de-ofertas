@@ -44,6 +44,7 @@ export function pagina({ config, ofertas, categorias, demo, url }) {
   const base = url ? url.replace(/\/?$/, '/') : '';
   const descricao = 'Achadinhos e promoções do dia separados por categoria, com preço, cupom e link direto para a loja.';
   const n = ofertas.length;
+  const destaques = ofertas.filter((o) => o.desconto >= 20).sort((a, b) => b.desconto - a.desconto || b.id - a.id).slice(0, 10);
 
   return `<!doctype html>
 <html lang="pt-BR">
@@ -71,7 +72,7 @@ ${base ? `<meta property="og:url" content="${esc(base)}"><meta property="og:imag
 ${demo ? '<p class="aviso-demo">Página de demonstração: produtos, preços e cupons são fictícios.</p>' : ''}
 <header class="topo">
   <div class="largura topo-linha">
-    <a class="marca" href="#tudo"><img src="simbolo-192.png" alt="" width="44" height="44"><span>O Garimpeiro <em>de Ofertas</em></span></a>
+    <a class="marca" href="#tudo"><img src="avatar-96.png" alt="" width="44" height="44"><span>O Garimpeiro <em>de Ofertas</em></span></a>
     <a class="botao-vip" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">${icone('message-circle')}<span>Entrar no grupo <span class="some-celular">VIP</span></span></a>
   </div>
   <div class="largura abertura">
@@ -85,18 +86,28 @@ ${demo ? '<p class="aviso-demo">Página de demonstração: produtos, preços e c
   </div>
 </header>
 ${n ? `<nav class="categorias" aria-label="Categorias"><div class="largura trilho">
-  <a href="#tudo" aria-current="true">Tudo <b>${n}</b></a>
+  <a href="#tudo" aria-current="true">${icone('layout-grid')}Tudo <b>${n}</b></a>
   ${secoes.map((c) => `<a href="#${c.id}">${icone(c.icone)}${c.nome} <b>${c.ofertas.length}</b></a>`).join('\n  ')}
 </div></nav>` : ''}
 <main id="ofertas" class="largura" tabindex="-1">
-  ${n ? `<div class="controles"><p id="contagem" role="status"></p><label>Ordenar por <select id="ordem">
-    <option value="categoria">Categoria</option><option value="recentes">Mais recentes</option><option value="preco">Menor preço</option><option value="desconto">Maior desconto</option>
+  ${n ? `<section class="atalhos" aria-labelledby="t-atalhos">
+  <h2 id="t-atalhos" class="sr">Escolha uma categoria</h2>
+  <ul>${secoes.map((c) => `<li><a href="#${c.id}"><span class="bolha">${icone(c.icone)}</span><span class="nome">${c.nome}</span><b>${c.ofertas.length} ${c.ofertas.length > 1 ? 'achados' : 'achado'}</b></a></li>`).join('')}</ul>
+</section>` : ''}
+  ${destaques.length >= 3 ? `<section class="destaques" aria-labelledby="t-destaques">
+  <div class="cabeca"><h2 id="t-destaques"><span class="bolha">${icone('flame')}</span>Maiores descontos de hoje</h2>
+  <div class="setas"><button type="button" class="seta" data-rolar="-1" aria-label="Voltar">${icone('chevron-left')}</button><button type="button" class="seta" data-rolar="1" aria-label="Avançar">${icone('chevron-right')}</button></div></div>
+  <ul class="grade">${destaques.map((o) => card(o, categorias.find((c) => c.id === o.categoria) ?? categorias.at(-1))).join('\n')}</ul>
+</section>` : ''}
+  ${n ? `<div class="controles"><p id="contagem" role="status"></p><label><span class="some-celular">Ordenar por</span><span class="sr">Ordenar por</span> <select id="ordem">
+    <option value="categoria">Por categoria</option><option value="recentes">Mais recentes</option><option value="preco">Menor preço</option><option value="desconto">Maior desconto</option>
   </select></label></div>` : ''}
   <ul id="lista-unica" class="grade" hidden></ul>
   ${secoes.map((c) => `<section data-categoria="${c.id}" aria-labelledby="t-${c.id}">
-  <h2 id="t-${c.id}">${icone(c.icone)}${c.nome}</h2>
+  <div class="cabeca"><h2 id="t-${c.id}"><span class="bolha">${icone(c.icone)}</span>${c.nome}</h2>
+  <div class="setas"><button type="button" class="seta" data-rolar="-1" aria-label="Voltar">${icone('chevron-left')}</button><button type="button" class="seta" data-rolar="1" aria-label="Avançar">${icone('chevron-right')}</button></div>
+  <a class="ver-todas" href="#${c.id}" hidden>Ver todas<span class="sr"> as ofertas de ${c.nome}</span> <b>${c.ofertas.length}</b>${icone('chevron-right')}</a></div>
   <ul class="grade">${c.ofertas.map((o) => card(o, c)).join('\n')}</ul>
-  <a class="ver-todas" href="#${c.id}" hidden>Ver todas as ${c.ofertas.length} ofertas</a>
 </section>`).join('\n')}
   <div id="vazio" class="vazio"${n ? ' hidden' : ''}><p><strong>${n ? 'Nenhum achado com essa busca.' : 'Os achados de hoje ainda não saíram.'}</strong></p><p>${n ? 'Tente outra palavra ou peça o produto no grupo.' : 'Entre no grupo para ver primeiro.'}</p><a class="botao-vip" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">${icone('message-circle')}<span>Entrar no grupo VIP</span></a></div>
 </main>
@@ -113,12 +124,13 @@ ${n ? `<nav class="categorias" aria-label="Categorias"><div class="largura trilh
 </aside>
 <footer>
   <div class="largura rodape">
-    <p class="marca"><img src="simbolo-192.png" alt="" width="40" height="40" loading="lazy"><span>O Garimpeiro <em>de Ofertas</em></span></p>
+    <p class="marca"><img src="avatar-96.png" alt="" width="40" height="40" loading="lazy"><span>O Garimpeiro <em>de Ofertas</em></span></p>
     <p>Os links são de afiliado: posso ganhar comissão pela compra, sem custo a mais para você.</p>
     <p>Preços, cupons e estoque valem para o momento da postagem e podem mudar. Confira sempre na loja antes de pagar.</p>
     <p class="redes"><a href="${esc(config.linkGrupo)}" target="_blank" rel="noopener">Grupo no WhatsApp</a>${config.instagram ? `<a href="https://www.instagram.com/${esc(config.instagram)}/" target="_blank" rel="noopener">Instagram @${esc(config.instagram)}</a>` : ''}</p>
   </div>
 </footer>
+<a class="vip-flutuante" href="${esc(config.linkGrupo)}" target="_blank" rel="noopener" hidden>${icone('message-circle')}<span>Entrar no grupo VIP</span></a>
 <div id="recado" role="status"></div>
 </body>
 </html>
