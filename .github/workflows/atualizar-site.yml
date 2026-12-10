@@ -24,28 +24,28 @@ jobs:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url || steps.publicar_de_novo.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
       - run: npm test
       - name: Reaproveitar fotos já baixadas
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: cache
           key: fotos-${{ github.run_id }}
           restore-keys: fotos-
       - id: pages
-        uses: actions/configure-pages@v6
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Ler o Telegram e gerar o site
         run: npm run build
         env:
           URL_DO_SITE: ${{ steps.pages.outputs.base_url }}
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
       - id: publicar
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         continue-on-error: true
       # Às vezes o GitHub ainda não enxerga o pacote que acabou de receber.
       - name: Esperar para tentar de novo
@@ -53,7 +53,7 @@ jobs:
         run: sleep 30
       - id: publicar_de_novo
         if: steps.publicar.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       # O GitHub desliga agendamentos em repositórios parados há 60 dias.
       - name: Manter o agendamento ativo
         run: |

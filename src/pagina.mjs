@@ -51,6 +51,8 @@ export function pagina({ config, ofertas, categorias, demo, url }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>${esc(config.nome)} | Achadinhos do dia</title>
 <meta name="description" content="${descricao}">
 <meta name="theme-color" content="#1e1a16">
