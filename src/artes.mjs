@@ -1,5 +1,5 @@
-// npm run artes -> lê as ofertas novas do site e monta uma arte 1080x1350 para cada uma (artes/AAAA-MM-DD/).
-// npm run artes -- --top5 -> monta a arte com as 5 ofertas de maior desconto do dia (artes/AAAA-MM-DD/top5-do-dia.png).
+// npm run artes -> lê as ofertas novas do site e monta uma arte de stories 1080x1920 para cada uma (artes/AAAA-MM-DD/).
+// npm run artes -- --top5 -> monta a arte de feed 1080x1350 com as 5 ofertas de maior desconto do dia (artes/AAAA-MM-DD/top5-do-dia.png).
 // Cada oferta tem um espaço livre para colar o adesivo de link do Instagram.
 // O que já virou arte fica anotado em artes/.estado.json. Use --site=http://localhost:4173 para testar com o site local.
 import { execFile } from 'node:child_process';
@@ -103,30 +103,41 @@ s{font-size:20px}
 ${rodape()}</body></html>`;
 }
 
+// Stories (1080x1920): o topo (~200px) e a base (~230px) ficam sob a barra do Instagram, então ali não vai nada importante.
 function htmlUnica(o) {
   const p = partes(o);
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">${fontes}<style>${BASE}
-article{flex:1;display:flex;flex-direction:column;gap:14px;padding:26px 36px 30px}
-.foto{width:100%;flex:1;min-height:0}
-h2{font-size:40px;line-height:1.18;-webkit-line-clamp:2}
-s{font-size:30px}
-.preco{padding:6px 22px;font-size:64px;line-height:1.1}
-.preco small{font-size:24px}
-.off{padding:8px 16px;font-size:34px}
-.extra{font-size:26px}
-.link{height:96px;flex:none}
+body{height:1920px}
+header{padding:190px 64px 34px}
+.brilho{top:196px}
+h1{font-size:88px}
+main{padding:0 44px}
+article{flex:1;display:flex;flex-direction:column;gap:18px;padding:30px 38px 36px}
+.foto{width:100%;flex:1;min-height:0;position:relative}
+.foto img{position:absolute;inset:0}
+.cat{font-size:24px}
+h2{font-size:46px;line-height:1.18;-webkit-line-clamp:3}
+s{font-size:34px}
+.preco{padding:8px 26px;font-size:78px;line-height:1.1}
+.preco small{font-size:26px}
+.off{padding:10px 18px;font-size:40px}
+.extra{font-size:30px}
+.link{height:170px;flex:none;margin-top:6px}
+footer{margin-top:34px;padding:30px 56px 230px}
+footer .vip{font-size:34px}
+footer p{font-size:22px}
 </style></head><body>${topo}
 <main><article>${p.foto}${p.cat}${p.titulo}${p.valores}${p.extra}<div class="link"></div></article></main>
 ${rodape()}</body></html>`;
 }
 
-async function fotografar(chrome, conteudo, saida) {
+async function fotografar(chrome, conteudo, saida, altura = 1350) {
   const tmp = join(tmpdir(), `garimpeiro-arte-${process.pid}.html`);
   await writeFile(tmp, conteudo);
   try {
     await promisify(execFile)(chrome, [
       '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
-      '--window-size=1080,1350', '--virtual-time-budget=15000', `--screenshot=${saida}`, pathToFileURL(tmp).href,
+      `--window-size=1080,${altura}`, '--virtual-time-budget=15000', `--screenshot=${saida}`, pathToFileURL(tmp).href,
     ], { timeout: 90_000 });
   } finally {
     await rm(tmp, { force: true });
@@ -162,7 +173,7 @@ if (process.argv.includes('--top5')) {
   for (const o of validas.filter((x) => !feitas.has(x.id))) {
     chrome ??= await acharChrome();
     const nome = `artes/${dia}/${hora}-oferta-${o.id}.png`;
-    await fotografar(chrome, htmlUnica(o), pasta(nome));
+    await fotografar(chrome, htmlUnica(o), pasta(nome), 1920);
     feitas.add(o.id);
     await writeFile(arquivoEstado, JSON.stringify({ unicas: [...feitas].slice(-2000) }));
     total++;
