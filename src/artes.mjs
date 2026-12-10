@@ -1,6 +1,7 @@
-// npm run artes -> lê as ofertas novas do site e, a cada 3, monta uma arte 1080x1350 para o Instagram.
-// As artes e as legendas ficam em artes/AAAA-MM-DD/. O que já virou arte fica anotado em artes/.estado.json.
-// Use --site=http://localhost:4173 para testar com o site local.
+// npm run artes -> lê as ofertas novas do site e monta uma arte 1080x1350 para cada uma (artes/AAAA-MM-DD/).
+// npm run artes -- --top5 -> monta a arte com as 5 ofertas de maior desconto do dia (artes/AAAA-MM-DD/top5-do-dia.png).
+// Cada oferta tem um espaço livre para colar o adesivo de link do Instagram.
+// O que já virou arte fica anotado em artes/.estado.json. Use --site=http://localhost:4173 para testar com o site local.
 import { execFile } from 'node:child_process';
 import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -12,13 +13,13 @@ import { categorias } from './categorias.mjs';
 const pasta = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 const arg = (nome) => process.argv.find((a) => a.startsWith(`--${nome}=`))?.split('=').slice(1).join('=');
 const SITE = (arg('site') ?? 'http://www.ogarimpeirodeofertas.com.br').replace(/\/$/, '');
-const POR_ARTE = 3;
 const config = JSON.parse(await readFile(pasta('config.json'), 'utf8'));
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const agoraSP = () => new Date(Date.now() - 3 * 3600_000).toISOString(); // horário de Brasília (UTC-3)
 const nomeCategoria = (id) => categorias.find((c) => c.id === id)?.nome ?? '';
+const arquivo = (f) => pathToFileURL(pasta(`publico/${f}`)).href;
 
 async function acharChrome() {
   const caminhos = [
@@ -33,79 +34,90 @@ async function acharChrome() {
   throw new Error('Não achei o Chrome nem o Edge. Informe o caminho na variável CHROME.');
 }
 
-function cartao(o) {
-  const preco = o.preco !== null
-    ? `${o.precoAntigo ? `<s>${reais(o.precoAntigo)}</s>` : ''}<span class="preco">${o.aPartirDe ? '<small>a partir de</small>' : ''}${reais(o.preco)}*</span>`
-    : '<span class="preco">Ver preço no link</span>';
-  return `<article>
-    <div class="foto"><img src="${esc(new URL(o.foto, SITE + '/').href)}" alt=""></div>
-    <div class="info">
-      <p class="cat">${esc(nomeCategoria(o.categoria))}${o.loja && o.loja !== 'Loja' ? ` · ${esc(o.loja)}` : ''}</p>
-      <h2>${esc(o.titulo)}</h2>
-      <div class="valores">${preco}${o.desconto ? `<span class="off">-${o.desconto}%</span>` : ''}</div>
-      ${o.cupons?.length ? `<p class="cupom">Cupom: <b>${esc(o.cupons[0])}</b></p>` : o.freteGratis ? '<p class="frete">Frete grátis</p>' : ''}
-    </div>
-  </article>`;
-}
-
-function html(ofertas, numero) {
-  const arquivo = (f) => pathToFileURL(pasta(`publico/${f}`)).href;
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Inter:wght@400..800&display=block">
-<style>
+// Partes iguais nos dois modelos
+const BASE = `
 *{box-sizing:border-box;margin:0}
 body{width:1080px;height:1350px;overflow:hidden;background:#fff8ec;color:#1e1a16;font-family:Inter,sans-serif;display:flex;flex-direction:column}
-header{padding:64px 72px 34px;position:relative}
+header{padding:52px 64px 26px;position:relative}
 .selo{display:inline-block;background:#f4b800;padding:10px 20px;border-radius:12px;font:800 24px/1 'Bricolage Grotesque';letter-spacing:.14em}
-h1{margin-top:22px;font:800 84px/.95 'Bricolage Grotesque';letter-spacing:-.03em}
+h1{margin-top:18px;font:800 76px/.95 'Bricolage Grotesque';letter-spacing:-.03em}
 h1 span{color:#c99400}
-.brilho{position:absolute;right:86px;top:70px;width:46px;height:46px;background:#ff7a3d;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-main{flex:1;display:flex;flex-direction:column;gap:22px;padding:0 56px}
-article{flex:1;display:flex;gap:30px;align-items:center;background:#fff;border:2px solid #eadfcc;border-radius:32px;padding:22px 30px 22px 22px;min-height:0}
-.foto{width:250px;height:250px;flex:none;border-radius:22px;overflow:hidden;background:#fff;display:grid;place-items:center}
+.brilho{position:absolute;right:80px;top:58px;width:46px;height:46px;background:#ff7a3d;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+main{flex:1;display:flex;flex-direction:column;gap:20px;padding:0 48px;min-height:0}
+article{background:#fff;border:2px solid #eadfcc;border-radius:32px;min-height:0}
+.foto{flex:none;border-radius:22px;overflow:hidden;background:#fff;display:grid;place-items:center}
 .foto img{width:100%;height:100%;object-fit:contain}
-.info{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
-.cat{font-size:22px;font-weight:700;color:#6b6157;text-transform:uppercase;letter-spacing:.06em}
-h2{font:700 33px/1.2 Inter;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.valores{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;margin-top:4px}
-s{font-size:26px;color:#6b6157}
-.preco{background:#f4b800;border-radius:14px;padding:6px 18px;font:800 46px/1.15 'Bricolage Grotesque';letter-spacing:-.01em;display:inline-flex;align-items:baseline;gap:10px}
+.cat{font-size:21px;font-weight:700;color:#6b6157;text-transform:uppercase;letter-spacing:.06em}
+h2{font-family:Inter;font-weight:700;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.valores{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
+s{color:#6b6157}
+.preco{background:#f4b800;border-radius:14px;font-family:'Bricolage Grotesque';font-weight:800;letter-spacing:-.01em;display:inline-flex;align-items:baseline;gap:10px}
 .preco small{font:700 20px Inter}
-.off{background:#17784a;color:#fff;border-radius:12px;padding:6px 14px;font:800 28px/1.2 Inter}
-.cupom,.frete{font-size:24px;font-weight:700;color:#17784a}
-.cupom b{border:2px dashed #c99400;border-radius:10px;padding:2px 10px;color:#1e1a16;background:#fff8e0}
-footer{margin-top:28px;background:#1e1a16;color:#fff;display:flex;align-items:center;gap:24px;padding:26px 56px 30px}
-footer img{width:92px;height:92px;border-radius:50%}
+.off{background:#17784a;color:#fff;border-radius:12px;font-weight:800}
+.extra{font-size:22px;font-weight:700;color:#17784a}
+.extra b{border:2px dashed #c99400;border-radius:10px;padding:1px 10px;color:#1e1a16;background:#fff8e0}
+/* Espaço livre para colar o adesivo de link do Instagram */
+.link{border:2.5px dashed #e3d6bf;border-radius:18px;background:#fffdf8}
+footer{margin-top:24px;background:#1e1a16;color:#fff;display:flex;align-items:center;gap:24px;padding:24px 52px 28px}
+footer img{width:88px;height:88px;border-radius:50%}
 footer .txt{flex:1}
 footer .vip{display:inline-block;background:#c23400;border-radius:14px;padding:12px 22px;font:800 30px/1.1 'Bricolage Grotesque'}
 footer p{margin-top:10px;font-size:20px;color:#c9bfb2}
-footer .ig{font:700 26px Inter;color:#f4b800;text-align:right}
-</style></head><body>
-<header><p class="selo">Achados do Garimpeiro</p><h1>Garimpei <span>pra você</span></h1><i class="brilho"></i></header>
-<main>${ofertas.map(cartao).join('')}</main>
-<footer><img src="${arquivo('avatar-96.png')}" alt="">
+footer .ig{font:700 26px Inter;color:#f4b800}`;
+
+const fontes = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Inter:wght@400..800&display=block">';
+const topo = '<header><p class="selo">Achados do Garimpeiro</p><h1>Garimpei <span>pra você</span></h1><i class="brilho"></i></header>';
+const rodape = () => `<footer><img src="${arquivo('avatar-96.png')}" alt="">
   <div class="txt"><span class="vip">Link do grupo VIP na bio</span><p>*Preço no momento da postagem. #publi link de afiliado</p></div>
-  <div class="ig">@${esc(config.instagram)}<br><span style="color:#c9bfb2;font-size:20px">arte ${numero}</span></div>
-</footer></body></html>`;
+  <div class="ig">@${esc(config.instagram)}</div></footer>`;
+
+function partes(o) {
+  return {
+    foto: `<div class="foto"><img src="${esc(new URL(o.foto, SITE + '/').href)}" alt=""></div>`,
+    cat: `<p class="cat">${esc(nomeCategoria(o.categoria))}${o.loja && o.loja !== 'Loja' ? ` · ${esc(o.loja)}` : ''}</p>`,
+    titulo: `<h2>${esc(o.titulo)}</h2>`,
+    valores: `<div class="valores">${o.precoAntigo ? `<s>${reais(o.precoAntigo)}</s>` : ''}<span class="preco">${o.aPartirDe ? '<small>a partir de</small>' : ''}${reais(o.preco)}*</span>${o.desconto ? `<span class="off">-${o.desconto}%</span>` : ''}</div>`,
+    extra: o.cupons?.length ? `<p class="extra">Cupom: <b>${esc(o.cupons[0])}</b></p>` : o.freteGratis ? '<p class="extra">Frete grátis</p>' : '',
+  };
 }
 
-function legenda(ofertas) {
-  const linhas = ofertas.map((o, i) => {
-    const preco = o.preco !== null ? ` — ${o.aPartirDe ? 'a partir de ' : ''}${reais(o.preco)}${o.desconto ? ` (-${o.desconto}%)` : ''}` : '';
-    const cupom = o.cupons?.length ? ` · cupom ${o.cupons[0]}` : '';
-    return `${['1️⃣', '2️⃣', '3️⃣'][i] ?? '•'} ${o.titulo}${preco}${cupom}`;
-  });
-  const tags = [...new Set(ofertas.map((o) => `#${nomeCategoria(o.categoria).split(' ')[0].normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()}`))];
-  return `⛏️ Garimpei pra você: ${ofertas.length} achados de hoje
+function htmlTop5(ofertas) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">${fontes}<style>${BASE}
+header{padding-bottom:22px}
+main{gap:14px}
+article{flex:1;display:flex;gap:20px;align-items:center;padding:12px 18px 12px 12px;position:relative}
+.pos{position:absolute;left:-14px;top:-12px;width:50px;height:50px;border-radius:50%;background:#1e1a16;color:#f4b800;display:grid;place-items:center;font:800 28px 'Bricolage Grotesque';border:3px solid #fff8ec}
+.foto{width:156px;height:156px;border-radius:18px}
+.info{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.cat{font-size:17px}
+h2{font-size:25px;line-height:1.2;-webkit-line-clamp:2}
+s{font-size:20px}
+.preco{padding:2px 12px;font-size:34px;line-height:1.15}
+.preco small{font-size:16px}
+.off{padding:4px 10px;font-size:24px}
+.extra{display:none}
+.link{width:170px;align-self:stretch;flex:none}
+</style></head><body>
+<header><p class="selo">Top 5 do dia</p><h1>Maiores descontos <span>de hoje</span></h1><i class="brilho"></i></header>
+<main>${ofertas.map((o, i) => { const p = partes(o); return `<article><b class="pos">${i + 1}</b>${p.foto}<div class="info">${p.cat}${p.titulo}${p.valores}</div><div class="link"></div></article>`; }).join('')}</main>
+${rodape()}</body></html>`;
+}
 
-${linhas.join('\n')}
-
-💰 Preços no momento da postagem, podem mudar.
-👉 Os links estão no grupo VIP e no site: link na bio!
-
-#publi link de afiliado
-#achadinhos #achadosshopee #promocao #ofertas ${tags.join(' ')}
-`;
+function htmlUnica(o) {
+  const p = partes(o);
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">${fontes}<style>${BASE}
+article{flex:1;display:flex;flex-direction:column;gap:14px;padding:26px 36px 30px}
+.foto{width:100%;flex:1;min-height:0}
+h2{font-size:40px;line-height:1.18;-webkit-line-clamp:2}
+s{font-size:30px}
+.preco{padding:6px 22px;font-size:64px;line-height:1.1}
+.preco small{font-size:24px}
+.off{padding:8px 16px;font-size:34px}
+.extra{font-size:26px}
+.link{height:96px;flex:none}
+</style></head><body>${topo}
+<main><article>${p.foto}${p.cat}${p.titulo}${p.valores}${p.extra}<div class="link"></div></article></main>
+${rodape()}</body></html>`;
 }
 
 async function fotografar(chrome, conteudo, saida) {
@@ -121,34 +133,40 @@ async function fotografar(chrome, conteudo, saida) {
   }
 }
 
-const arquivoEstado = pasta('artes/.estado.json');
-const estado = JSON.parse(await readFile(arquivoEstado, 'utf8').catch(() => '{"usados":[]}'));
-const usados = new Set(estado.usados);
-
 const resposta = await fetch(`${SITE}/ofertas.json`, { signal: AbortSignal.timeout(30_000), headers: { 'cache-control': 'no-cache' } });
 if (!resposta.ok) throw new Error(`O site respondeu ${resposta.status} em ${SITE}/ofertas.json`);
-const ofertas = await resposta.json();
-
 // Só entram produtos com foto e preço; cupons soltos não viram arte. Os mais antigos saem primeiro.
-const novas = ofertas.filter((o) => !usados.has(o.id) && o.foto && o.preco !== null && o.categoria !== 'cupons').sort((a, b) => a.id - b.id);
-const grupos = [];
-while (novas.length >= POR_ARTE) grupos.push(novas.splice(0, POR_ARTE));
+const validas = (await resposta.json()).filter((o) => o.foto && o.preco !== null && o.categoria !== 'cupons').sort((a, b) => a.id - b.id);
 
-if (!grupos.length) {
-  console.log(`${agoraSP().slice(0, 16)} Nenhuma arte nova: ${novas.length} produto(s) novo(s) esperando completar ${POR_ARTE}.`);
-} else {
-  const chrome = await acharChrome();
-  const dia = agoraSP().slice(0, 10);
-  await mkdir(pasta(`artes/${dia}`), { recursive: true });
-  for (const grupo of grupos) {
-    estado.contador = (estado.contador ?? 0) + 1;
-    const nome = `${agoraSP().slice(11, 16).replace(':', 'h')}-arte-${String(estado.contador).padStart(3, '0')}`;
-    await fotografar(chrome, html(grupo, estado.contador), pasta(`artes/${dia}/${nome}.png`));
-    await writeFile(pasta(`artes/${dia}/${nome}-legenda.txt`), legenda(grupo));
-    for (const o of grupo) usados.add(o.id);
-    estado.usados = [...usados].slice(-2000);
-    await writeFile(arquivoEstado, JSON.stringify(estado));
-    console.log(`Arte pronta: artes/${dia}/${nome}.png (${grupo.map((o) => o.titulo.slice(0, 30)).join(' | ')})`);
+const diaSP = (iso) => new Date(new Date(iso).getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+const dia = agoraSP().slice(0, 10);
+const hora = agoraSP().slice(11, 16).replace(':', 'h');
+await mkdir(pasta(`artes/${dia}`), { recursive: true });
+
+if (process.argv.includes('--top5')) {
+  // As 5 ofertas de hoje com maior desconto (empate: a mais recente primeiro).
+  const melhores = validas.filter((o) => o.desconto && diaSP(o.data) === dia).sort((a, b) => b.desconto - a.desconto || b.id - a.id).slice(0, 5);
+  if (!melhores.length) {
+    console.log(`${agoraSP().slice(0, 16)} Top 5: nenhuma oferta com desconto hoje.`);
+  } else {
+    const nome = `artes/${dia}/top5-do-dia.png`;
+    await fotografar(await acharChrome(), htmlTop5(melhores), pasta(nome));
+    console.log(`${agoraSP().slice(0, 16)} Top 5 pronto: ${nome} (${melhores.map((o) => `-${o.desconto}%`).join(' ')})`);
   }
-  if (novas.length) console.log(`${novas.length} produto(s) esperando completar ${POR_ARTE} para a próxima arte.`);
+} else {
+  const arquivoEstado = pasta('artes/.estado.json');
+  const estado = JSON.parse(await readFile(arquivoEstado, 'utf8').catch(() => '{}'));
+  const feitas = new Set(estado.unicas ?? []);
+  let chrome;
+  let total = 0;
+  for (const o of validas.filter((x) => !feitas.has(x.id))) {
+    chrome ??= await acharChrome();
+    const nome = `artes/${dia}/${hora}-oferta-${o.id}.png`;
+    await fotografar(chrome, htmlUnica(o), pasta(nome));
+    feitas.add(o.id);
+    await writeFile(arquivoEstado, JSON.stringify({ unicas: [...feitas].slice(-2000) }));
+    total++;
+    console.log(`Arte pronta: ${nome} (${o.titulo.slice(0, 40)})`);
+  }
+  console.log(`${agoraSP().slice(0, 16)} ${total ? `${total} arte(s) nova(s).` : 'Nenhuma arte nova.'}`);
 }
