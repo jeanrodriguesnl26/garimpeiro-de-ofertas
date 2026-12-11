@@ -128,3 +128,19 @@ test('descarta sem link, esgotado e repetido; guarda links extras', () => {
   const o = paraOferta(msg('Copos\nR$ 9\nAzul\nhttps://shp.ee/1\nVerde\nhttps://shp.ee/2', ['https://shp.ee/1', 'https://shp.ee/2']));
   assert.deepEqual(o.maisLinks, [{ url: 'https://shp.ee/2', rotulo: 'Verde' }]);
 });
+
+test('preço "de" inflado pelo vendedor (-99%) não vira desconto', () => {
+  const r = extrairPrecos('Registro Gasolina\n de De R$ 1499,00\n💥 Por R$ 14,99 (-99% OFF)');
+  assert.deepEqual([r.preco, r.precoAntigo, r.desconto], [14.99, null, null]);
+  const ok = extrairPrecos(' de De R$ 203,14\n💥 Por R$ 56,88 (-72% OFF)');
+  assert.deepEqual([ok.preco, ok.precoAntigo, ok.desconto], [56.88, 203.14, 72]);
+});
+
+test('categorias: título sem palavra conhecida usa a descrição do post', () => {
+  const rodape = '\n\n⚡ Preço e estoque podem mudar a qualquer momento. Corre!\n\n⛏️ Garimpeiro de Ofertas\nMe segue no Instagram';
+  assert.equal(classificar('Pomada Buba Care 30g', '🤑 Pomada Buba Care 30g\n\nProteja a pele do bebê contra assaduras' + rodape), 'infantil');
+  assert.equal(classificar('Produto Misterioso X', 'Produto Misterioso X\n\nNada a ver com nada' + rodape), 'outros');
+  assert.equal(classificar('PACOTE Com 8 Mini Lenços Micelares', ''), 'beleza');
+  assert.equal(classificar('Kit Pano Reutilizável Multiuso Scott Duramax', ''), 'limpeza');
+  assert.equal(classificar('Registro Gasolina Gerador Motobomba Universal', ''), 'ferramentas');
+});

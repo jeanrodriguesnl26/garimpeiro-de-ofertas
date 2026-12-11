@@ -54,10 +54,13 @@ export function extrairPrecos(texto) {
   const valorCupom = escolher(comCupom)?.valor;
   const precoComCupom = !soComCupom && valorCupom < atual.valor ? valorCupom : null;
   if (antigo !== null && antigo <= atual.valor) antigo = null;
+  // "De R$ 1.499 por R$ 14,99" (-99%) é preço "de" inflado pelo vendedor: mostra só o preço atual.
+  const inflado = antigo !== null && atual.valor / antigo < 0.1;
+  if (inflado) antigo = null;
   const linhaDesconto = texto.split('\n').find((l) => /\d\s*%\s*(off|de desconto)/i.test(l) && !/cupo/i.test(l));
   const desconto = antigo
     ? Math.round((1 - atual.valor / antigo) * 100)
-    : +(linhaDesconto?.match(/(\d{1,2})\s*%/)?.[1] ?? 0);
+    : inflado ? 0 : +(linhaDesconto?.match(/(\d{1,2})\s*%/)?.[1] ?? 0);
   return { preco: atual.valor, precoAntigo: antigo, aPartirDe: atual.apartir, desconto: desconto || null, precoComCupom, soComCupom };
 }
 
