@@ -131,14 +131,21 @@ footer p{font-size:22px}
 ${rodape()}</body></html>`;
 }
 
+// O Chrome roda com um perfil próprio e vazio: com o perfil do usuário (extensões, apps do Google) ele às vezes não fecha.
 async function fotografar(chrome, conteudo, saida, altura = 1350) {
   const tmp = join(tmpdir(), `garimpeiro-arte-${process.pid}.html`);
+  const perfil = join(tmpdir(), 'garimpeiro-chrome');
   await writeFile(tmp, conteudo);
+  await rm(saida, { force: true });
   try {
     await promisify(execFile)(chrome, [
       '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
+      `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions',
       `--window-size=1080,${altura}`, '--virtual-time-budget=15000', `--screenshot=${saida}`, pathToFileURL(tmp).href,
     ], { timeout: 90_000 });
+  } catch (erro) {
+    // Travou depois de salvar a imagem: a arte está pronta, segue.
+    if (!(await access(saida).then(() => true, () => false))) throw erro;
   } finally {
     await rm(tmp, { force: true });
   }
@@ -173,7 +180,13 @@ if (process.argv.includes('--top5')) {
   for (const o of validas.filter((x) => !feitas.has(x.id))) {
     chrome ??= await acharChrome();
     const nome = `artes/${dia}/${hora}-oferta-${o.id}.png`;
-    await fotografar(chrome, htmlUnica(o), pasta(nome), 1920);
+    try {
+      await fotografar(chrome, htmlUnica(o), pasta(nome), 1920);
+    } catch (erro) {
+      // Uma arte que falhou não segura as outras; ela é tentada de novo na próxima hora.
+      console.log(`Arte da oferta ${o.id} falhou (${erro.killed ? 'o Chrome travou' : erro.message.split('\n')[0]}); tento de novo na próxima hora.`);
+      continue;
+    }
     feitas.add(o.id);
     await writeFile(arquivoEstado, JSON.stringify({ unicas: [...feitas].slice(-2000) }));
     total++;
