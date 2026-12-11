@@ -1,8 +1,14 @@
 {
   "nome": "O Garimpeiro de Ofertas",
   "telegram": "ogarimpeironl",
-  "postadoPor": ["ogarimpeirodeofertas_bot"],
-  "textosDoBot": ["DO GARIMPEIRO", "Compre aqui", "https://www.instagram.com/ogarimpeironl/"],
+  "postadoPor": [
+    "ogarimpeirodeofertas_bot"
+  ],
+  "textosDoBot": [
+    "Compre aqui",
+    "Preço e estoque podem mudar",
+    "@ogarimpeironl"
+  ],
   "linkGrupo": "https://chat.whatsapp.com/EXPHO2QjyDpKNHQq9FoLsV",
   "instagram": "ogarimpeironl",
   "maximoDeOfertas": 400

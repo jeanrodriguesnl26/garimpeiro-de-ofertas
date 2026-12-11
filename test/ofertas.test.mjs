@@ -144,3 +144,13 @@ test('categorias: título sem palavra conhecida usa a descrição do post', () =
   assert.equal(classificar('Kit Pano Reutilizável Multiuso Scott Duramax', ''), 'limpeza');
   assert.equal(classificar('Registro Gasolina Gerador Motobomba Universal', ''), 'ferramentas');
 });
+
+test('modelo novo do bot (campanha "ESQUENTA 12.12")', () => {
+  const texto = '🔥 ESQUENTA 12.12 🔥\n\n🤑 Freezer E Conservador Horizontal 411 Litros Fricon\nEspaço de sobra para congelar! ❄️\n\n de De R$ 3933,94\n💥 Por R$ 3422,53 (-13% OFF)\n⭐ 5.0\n\n🛒 Compre aqui: https://s.shopee.com.br/6fjYKXSDD6\n\n⚡ Preço e estoque podem mudar. Corre!\n\n🌐 Mais achados: www.ogarimpeirodeofertas.com.br\n👥 Convide amigos: https://chat.whatsapp.com/EXPHO2QjyDpKNHQq9FoLsV\n📸 Instagram: @ogarimpeironl';
+  const o = paraOferta({ id: 1, data: '2026-12-11T22:04:00Z', texto,
+    links: ['https://s.shopee.com.br/6fjYKXSDD6', 'http://www.ogarimpeirodeofertas.com.br/', 'https://chat.whatsapp.com/EXPHO2QjyDpKNHQq9FoLsV', 'https://t.me/ogarimpeironl'] });
+  assert.equal(o.titulo, 'Freezer E Conservador Horizontal 411 Litros Fricon');
+  assert.deepEqual([o.preco, o.precoAntigo, o.desconto, o.nota, o.loja], [3422.53, 3933.94, 13, 5, 'Shopee']);
+  assert.deepEqual(o.maisLinks, []);
+  assert.equal(o.categoria, 'cozinha');
+});

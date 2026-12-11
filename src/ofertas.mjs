@@ -14,7 +14,7 @@ const lojas = [
   ['Netshoes', /(^|\.)netshoes\.com\.br$/],
   ['KaBuM!', /(^|\.)kabum\.com\.br$/],
 ];
-const naoELoja = /(^|\.)(t\.me|telegram\.(me|org)|whatsapp\.com|wa\.me|instagram\.com|facebook\.com|youtube\.com|youtu\.be|linktr\.ee)$/;
+const naoELoja = /(^|\.)(ogarimpeirodeofertas\.com\.br|t\.me|telegram\.(me|org)|whatsapp\.com|wa\.me|instagram\.com|facebook\.com|youtube\.com|youtu\.be|linktr\.ee)$/;
 
 export function lojaDoLink(url) {
   let u;
@@ -87,6 +87,8 @@ const limpar = (linha) =>
 
 export function extrairTitulo(texto) {
   for (const linha of texto.split('\n')) {
+    // Cabeçalho de campanha entre foguinhos ("🔥 ESQUENTA 12.12 🔥", "🔥 OFERTA DO GARIMPEIRO 🔥") não é o produto.
+    if (/^\s*🔥.*🔥\s*$/u.test(linha)) continue;
     const t = limpar(linha)
       .replace(/^(new|novo|nova)\]\s*/i, '')
       .replace(/^(d[eê] uma olhada em\s+|(produto|achado do garimpeiro|achadinho|oferta)\s*:\s*)/i, '')
