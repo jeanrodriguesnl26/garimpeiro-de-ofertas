@@ -19,7 +19,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const reais = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const agoraSP = () => new Date(Date.now() - 3 * 3600_000).toISOString(); // horário de Brasília (UTC-3)
 const nomeCategoria = (id) => categorias.find((c) => c.id === id)?.nome ?? '';
-const arquivo = (f) => pathToFileURL(pasta(`publico/${f}`)).href;
+const arquivo = (f) => pathToFileURL(pasta(f)).href;
 
 async function acharChrome() {
   const caminhos = [
@@ -65,15 +65,34 @@ footer .vip{display:inline-block;background:#c23400;border-radius:14px;padding:1
 footer p{margin-top:10px;font-size:20px;color:#c9bfb2}
 footer .ig{font:700 26px Inter;color:#f4b800}`;
 
-const fontes = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Inter:wght@400..800&display=block">';
+// Nada na página vem da internet: um pedido sem resposta deixa o Chrome esperando para sempre.
+const fontes = `<style>
+@font-face{font-family:'Bricolage Grotesque';font-weight:700 800;font-display:block;src:url('${arquivo('src/fontes/bricolage-grotesque.woff2')}') format('woff2')}
+@font-face{font-family:Inter;font-weight:400 800;font-display:block;src:url('${arquivo('src/fontes/inter.woff2')}') format('woff2')}
+</style>`;
 const topo = '<header><p class="selo">Achados do Garimpeiro</p><h1>Garimpei <span>pra você</span></h1><i class="brilho"></i></header>';
-const rodape = () => `<footer><img src="${arquivo('avatar-96.png')}" alt="">
+const rodape = () => `<footer><img src="${arquivo('publico/avatar-96.png')}" alt="">
   <div class="txt"><span class="vip">Link do grupo VIP na bio</span><p>*Preço no momento da postagem. #publi link de afiliado</p></div>
   <div class="ig">@${esc(config.instagram)}</div></footer>`;
 
+/** Baixa a foto da oferta antes de abrir o Chrome, com limite de tempo e novas tentativas. */
+async function comImagem(o) {
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      const r = await fetch(new URL(o.foto, SITE + '/'), { signal: AbortSignal.timeout(15_000) });
+      const tipo = r.headers.get('content-type') ?? '';
+      if (!r.ok || !tipo.startsWith('image/')) throw new Error(`resposta ${r.status}`);
+      return { ...o, imagem: `data:${tipo};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}` };
+    } catch (erro) {
+      if (tentativa === 3) throw new Error(`a foto não baixou: ${erro.message}`);
+      await new Promise((ok) => setTimeout(ok, tentativa * 2000));
+    }
+  }
+}
+
 function partes(o) {
   return {
-    foto: `<div class="foto"><img src="${esc(new URL(o.foto, SITE + '/').href)}" alt=""></div>`,
+    foto: `<div class="foto"><img src="${o.imagem}" alt=""></div>`,
     cat: `<p class="cat">${esc(nomeCategoria(o.categoria))}${o.loja && o.loja !== 'Loja' ? ` · ${esc(o.loja)}` : ''}</p>`,
     titulo: `<h2>${esc(o.titulo)}</h2>`,
     valores: `<div class="valores">${o.precoAntigo ? `<s>${reais(o.precoAntigo)}</s>` : ''}<span class="preco">${o.aPartirDe ? '<small>a partir de</small>' : ''}${reais(o.preco)}*</span>${o.desconto ? `<span class="off">-${o.desconto}%</span>` : ''}</div>`,
@@ -141,7 +160,7 @@ async function fotografar(chrome, conteudo, saida, altura = 1350) {
     await promisify(execFile)(chrome, [
       '--headless=new', '--disable-gpu', '--hide-scrollbars', '--allow-file-access-from-files',
       `--user-data-dir=${perfil}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-      `--window-size=1080,${altura}`, '--virtual-time-budget=15000', `--screenshot=${saida}`, pathToFileURL(tmp).href,
+      `--window-size=1080,${altura}`, '--virtual-time-budget=15000', '--timeout=30000', `--screenshot=${saida}`, pathToFileURL(tmp).href,
     ], { timeout: 90_000 });
   } catch (erro) {
     // Travou depois de salvar a imagem: a arte está pronta, segue.
@@ -163,7 +182,12 @@ await mkdir(pasta(`artes/${dia}`), { recursive: true });
 
 if (process.argv.includes('--top5')) {
   // As 5 ofertas de hoje com maior desconto (empate: a mais recente primeiro).
-  const melhores = validas.filter((o) => o.desconto && diaSP(o.data) === dia).sort((a, b) => b.desconto - a.desconto || b.id - a.id).slice(0, 5);
+  const candidatas = validas.filter((o) => o.desconto && diaSP(o.data) === dia).sort((a, b) => b.desconto - a.desconto || b.id - a.id);
+  const melhores = [];
+  for (const o of candidatas) {
+    if (melhores.length === 5) break;
+    await comImagem(o).then((c) => melhores.push(c), (erro) => console.log(`Top 5: oferta ${o.id} ficou de fora (${erro.message}).`));
+  }
   if (!melhores.length) {
     console.log(`${agoraSP().slice(0, 16)} Top 5: nenhuma oferta com desconto hoje.`);
   } else {
@@ -181,7 +205,7 @@ if (process.argv.includes('--top5')) {
     chrome ??= await acharChrome();
     const nome = `artes/${dia}/${hora}-oferta-${o.id}.png`;
     try {
-      await fotografar(chrome, htmlUnica(o), pasta(nome), 1920);
+      await fotografar(chrome, htmlUnica(await comImagem(o)), pasta(nome), 1920);
     } catch (erro) {
       // Uma arte que falhou não segura as outras; ela é tentada de novo na próxima hora.
       console.log(`Arte da oferta ${o.id} falhou (${erro.killed ? 'o Chrome travou' : erro.message.split('\n')[0]}); tento de novo na próxima hora.`);
