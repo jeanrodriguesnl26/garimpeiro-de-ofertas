@@ -3,7 +3,7 @@
 // Cada oferta tem um espaço livre para colar o adesivo de link do Instagram.
 // O que já virou arte fica anotado em artes/.estado.json. Use --site=http://localhost:4173 para testar com o site local.
 import { execFile } from 'node:child_process';
-import { access, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -167,6 +167,11 @@ async function fotografar(chrome, conteudo, saida, altura = 1350) {
     if (!(await access(saida).then(() => true, () => false))) throw erro;
   } finally {
     await rm(tmp, { force: true });
+  }
+  // Com o computador muito ocupado (render de vídeo), o --timeout vence antes de a página aparecer e a imagem sai em branco.
+  if ((await stat(saida)).size < 40_000) {
+    await rm(saida, { force: true });
+    throw new Error('a imagem saiu em branco; computador ocupado?');
   }
 }
 
