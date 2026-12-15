@@ -41,6 +41,8 @@ jobs:
         run: npm run build
         env:
           URL_DO_SITE: ${{ steps.pages.outputs.base_url }}
+      - name: Carimbar esta publicação
+        run: echo "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" > site/versao.txt
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
@@ -54,6 +56,13 @@ jobs:
       - id: publicar_de_novo
         if: steps.publicar.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      # O GitHub identifica a publicação pelo commit. Depois de centenas de publicações do mesmo
+      # commit, já respondeu "sucesso" e deixou a versão antiga no ar (15/12/2026: site vazio).
+      # Um commit novo, mesmo vazio, dá outro identificador à próxima execução.
+      - name: Conferir se o site no ar é este
+        run: bash src/conferir-publicacao.sh
+        env:
+          URL_DO_SITE: ${{ steps.pages.outputs.base_url }}
       # O GitHub desliga agendamentos em repositórios parados há 60 dias.
       - name: Manter o agendamento ativo
         run: |
