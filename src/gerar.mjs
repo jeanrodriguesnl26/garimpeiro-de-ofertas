@@ -6,6 +6,7 @@ import { categorias } from './categorias.mjs';
 import { montarOfertas } from './ofertas.mjs';
 import { pagina } from './pagina.mjs';
 import { lerGrupo } from './grupo.mjs';
+import { gerarTop } from './top.mjs';
 import { ehCanal, inicioDoDia, lerCanal } from './telegram.mjs';
 
 const pasta = (p) => fileURLToPath(new URL(`../${p}`, import.meta.url));
@@ -70,5 +71,7 @@ await writeFile(pasta('site/ofertas.json'), JSON.stringify(ofertas.map((o) => ({
   id: o.id, data: o.data, titulo: o.titulo, categoria: o.categoria, loja: o.loja, foto: o.foto,
   preco: o.preco, precoAntigo: o.precoAntigo, aPartirDe: o.aPartirDe ?? false, desconto: o.desconto, cupons: o.cupons, freteGratis: o.freteGratis,
 }))));
+// Links do "Top custo-benefício" do Instagram, em /top/.
+if (!demo) await gerarTop({ config, destino: pasta('site'), url: process.env.URL_DO_SITE ?? '' });
 
 console.log(`${mensagens.length} mensagens lidas, ${ofertas.length} ofertas no site${demo ? ' (exemplo)' : ''}.`);
