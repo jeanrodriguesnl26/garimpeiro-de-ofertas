@@ -1,0 +1,181 @@
+{
+ "listas": [
+  {
+   "dia": "2026-12-30",
+   "categoria": "tv",
+   "titulo": "Smart TV",
+   "comparados": 35,
+   "consulta": "2026-12-30T07:57",
+   "produtos": [
+    {
+     "id": 22893854531,
+     "nome": "HQ 32\", HD, Android",
+     "preco": 955.44,
+     "aPartirDe": false,
+     "desconto": 11,
+     "prova": "Nota 4,9 · 2.000+ vendidos",
+     "link": "https://s.shopee.com.br/2VuT8Rx5SM",
+     "foto": "22893854531.jpg"
+    },
+    {
+     "id": 58269438413,
+     "nome": "Semp 32\", Full HD, Roku",
+     "preco": 1186.55,
+     "aPartirDe": false,
+     "desconto": null,
+     "prova": "Nota 5,0 · 1.900+ vendidos",
+     "link": "https://s.shopee.com.br/1BP5Y0ApCU",
+     "foto": "58269438413.jpg"
+    },
+    {
+     "id": 58213304455,
+     "nome": "Weyon 32\", Full HD",
+     "preco": 909.9,
+     "aPartirDe": false,
+     "desconto": 43,
+     "prova": "Nota 4,9 · 250+ vendidos",
+     "link": "https://s.shopee.com.br/5qAv6a1rIt",
+     "foto": "58213304455.jpg"
+    },
+    {
+     "id": 55407032474,
+     "nome": "Philco 32\", Roku TV",
+     "preco": 1029,
+     "aPartirDe": false,
+     "desconto": 36,
+     "prova": "Nota 4,9 · 1.500+ vendidos",
+     "link": "https://s.shopee.com.br/5AvEJMCquV",
+     "foto": "55407032474.jpg"
+    },
+    {
+     "id": 23094510675,
+     "nome": "AOC 32\", Roku TV",
+     "preco": 975.9,
+     "aPartirDe": false,
+     "desconto": 46,
+     "prova": "Nota 4,9 · 770+ vendidos",
+     "link": "https://s.shopee.com.br/5VY4hyKj6b",
+     "foto": "23094510675.jpg"
+    }
+   ]
+  },
+  {
+   "dia": "2026-12-29",
+   "categoria": "guardaroupa",
+   "titulo": "Guarda-roupa",
+   "comparados": 30,
+   "consulta": "2026-12-29T09:37",
+   "produtos": [
+    {
+     "id": 18599249883,
+     "nome": "Ele e Ela, 8 portas",
+     "preco": 798.16,
+     "aPartirDe": false,
+     "desconto": 31,
+     "prova": "Nota 4,8 · 230+ vendidos",
+     "link": "https://s.shopee.com.br/6Ank18virz",
+     "foto": "18599249883.jpg"
+    },
+    {
+     "id": 23897478237,
+     "nome": "França Cinamomo, 6 portas",
+     "preco": 744.2,
+     "aPartirDe": false,
+     "desconto": 14,
+     "prova": "Nota 4,8 · 240+ vendidos",
+     "link": "https://s.shopee.com.br/3LTYdwFeUg",
+     "foto": "23897478237.jpg"
+    },
+    {
+     "id": 58270049730,
+     "nome": "Araplac Braga com espelho, 6 portas",
+     "preco": 1234.9,
+     "aPartirDe": false,
+     "desconto": null,
+     "prova": "Nota 4,9 · 2.900+ vendidos",
+     "link": "https://s.shopee.com.br/5qAtcXF0H0",
+     "foto": "58270049730.jpg"
+    },
+    {
+     "id": 22297688059,
+     "nome": "Odisseia, 6 portas",
+     "preco": 770.54,
+     "aPartirDe": false,
+     "desconto": 10,
+     "prova": "Nota 4,8 · 180+ vendidos",
+     "link": "https://s.shopee.com.br/4B2fdTTjdH",
+     "foto": "22297688059.jpg"
+    },
+    {
+     "id": 22692986612,
+     "nome": "Paris Branco, 8 portas",
+     "preco": 1013.06,
+     "aPartirDe": false,
+     "desconto": 16,
+     "prova": "Nota 4,7 · 680+ vendidos",
+     "link": "https://s.shopee.com.br/80FOCWNwPn",
+     "foto": "22692986612.jpg"
+    }
+   ]
+  },
+  {
+   "dia": "2026-12-28",
+   "categoria": "fogao",
+   "titulo": "Fogão",
+   "comparados": 23,
+   "consulta": "2026-12-28T17:50",
+   "produtos": [
+    {
+     "id": 58219289598,
+     "nome": "Esmaltec Ideal Pop, 4 bocas",
+     "preco": 585,
+     "aPartirDe": false,
+     "desconto": 5,
+     "prova": "Nota 4,9 · 950+ vendidos",
+     "link": "https://s.shopee.com.br/7fcWkqVeOD",
+     "foto": "58219289598.jpg"
+    },
+    {
+     "id": 23897581272,
+     "nome": "Itatiaia Star Clean New, 4 bocas",
+     "preco": 599.9,
+     "aPartirDe": false,
+     "desconto": 12,
+     "prova": "Nota 4,9 · 220+ vendidos",
+     "link": "https://s.shopee.com.br/AAJri7kWgt",
+     "foto": "23897581272.jpg"
+    },
+    {
+     "id": 58219290434,
+     "nome": "Esmaltec Ideal Top Glass, 5 bocas",
+     "preco": 1209,
+     "aPartirDe": false,
+     "desconto": null,
+     "prova": "Nota 5,0 · 1.900+ vendidos",
+     "link": "https://s.shopee.com.br/3BA7N2CQjN",
+     "foto": "58219290434.jpg"
+    },
+    {
+     "id": 23393560547,
+     "nome": "Suggar Neo Glass, 4 bocas",
+     "preco": 759.78,
+     "aPartirDe": false,
+     "desconto": 32,
+     "prova": "Nota 4,9 · 620+ vendidos",
+     "link": "https://s.shopee.com.br/115cnHAcim",
+     "foto": "23393560547.jpg"
+    },
+    {
+     "id": 22794702638,
+     "nome": "Braslar New Sirius, 4 bocas",
+     "preco": 489.98,
+     "aPartirDe": false,
+     "desconto": 21,
+     "prova": "Nota 4,7 · 2.900+ vendidos",
+     "link": "https://s.shopee.com.br/2BHaBQNIeN",
+     "foto": "22794702638.jpg"
+    }
+   ]
+  }
+ ]
+}
